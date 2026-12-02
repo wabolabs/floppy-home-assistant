@@ -9,6 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install Docker CLI
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends docker.io >/dev/null
       - name: Validate and test
         run: |
           docker run --rm \

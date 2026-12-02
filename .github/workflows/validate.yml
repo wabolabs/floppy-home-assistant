@@ -12,16 +12,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile integration
-        run: python -m compileall -q custom_components/floppy
-      - name: Validate JSON
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          for path in Path(".").rglob("*.json"):
-              if ".git" in path.parts:
-                  continue
-              json.loads(path.read_text())
-              print(path, "ok")
-          PY
+      - name: Validate
+        run: make validate

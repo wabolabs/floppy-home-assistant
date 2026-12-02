@@ -1,0 +1,213 @@
+# Floppy integration test dashboard.
+#
+# Deploy to the Home Assistant configuration folder as floppy-dashboard.yaml and
+# register it under lovelace.dashboards in configuration.yaml. It is a separate
+# dashboard and does not modify the existing Overview or Everything dashboards.
+#
+# Prerequisite: add /floppy/static/floppy-upcoming-card.js as a JavaScript
+# module under Settings -> Dashboards -> Resources.
+title: Floppy
+views:
+  - title: Upcoming
+    path: upcoming
+    icon: mdi:movie-open
+    cards:
+      - type: markdown
+        content: |
+          ## Floppy
+          Live data from the Floppy media tracker. The card and the native
+          calendar both read the same upcoming events; the calendar can also
+          navigate into past months.
+      - type: custom:floppy-upcoming-card
+        title: Upcoming TV
+        mode: all
+        period: all
+        layout: grouped
+        columns: 3
+        max_episodes: 24
+        show_filter: true
+        show_period: true
+        show_layout: true
+        show_images: true
+        show_dates: true
+      - type: calendar
+        title: Floppy calendar
+        initial_view: dayGridMonth
+        entities:
+          - calendar.floppy_calendar
+
+  - title: Sensors
+    path: sensors
+    icon: mdi:gauge
+    cards:
+      - type: entities
+        title: Upcoming counts
+        entities:
+          - entity: sensor.floppy_upcoming_episodes
+          - entity: sensor.floppy_upcoming_in_progress
+          - entity: sensor.floppy_upcoming_not_caught_up
+          - entity: sensor.floppy_upcoming_planning
+          - entity: sensor.floppy_upcoming_paused
+          - entity: sensor.floppy_upcoming_completed
+          - entity: sensor.floppy_upcoming_dropped
+          - entity: sensor.floppy_upcoming_unwatched_aired
+      - type: entities
+        title: Playback and history
+        entities:
+          - entity: sensor.floppy_next_episode
+          - entity: sensor.floppy_continue_watching
+          - entity: sensor.floppy_recent_history
+          - entity: media_player.floppy_now_playing
+      - type: history-graph
+        title: Floppy activity
+        hours_to_show: 72
+        entities:
+          - entity: sensor.floppy_upcoming_episodes
+          - entity: sensor.floppy_continue_watching
+          - entity: sensor.floppy_recent_history
+      - type: media-control
+        entity: media_player.floppy_now_playing
+      - type: markdown
+        title: Next episode
+        content: |
+          {% set episode = state_attr('sensor.floppy_next_episode', 'episode') %}
+          {% set season = state_attr('sensor.floppy_next_episode', 'season') %}
+          **{{ state_attr('sensor.floppy_next_episode', 'title') or 'No upcoming episode' }}**
+          {% if season is not none and episode is not none %}
+          Season {{ season }}, episode {{ episode }}
+          {% endif %}
+
+          {{ state_attr('sensor.floppy_next_episode', 'synopsis') or '' }}
+
+          [Open in Floppy]({{ state_attr('sensor.floppy_next_episode', 'url') or 'https://floppy.example.com/calendar' }})
+
+  - title: Card lab
+    path: card-lab
+    icon: mdi:palette-swatch
+    cards:
+      - type: markdown
+        content: |
+          The bundled card has three layouts, five filter modes and four date
+          periods. These cards pin different combinations so each path is easy
+          to compare.
+      - type: custom:floppy-upcoming-card
+        title: In progress · flat list · 7 days
+        mode: in_progress
+        period: week
+        layout: list
+        max_episodes: 12
+      - type: custom:floppy-upcoming-card
+        title: Planning · by series · 30 days
+        mode: planning
+        period: month
+        layout: series
+        max_episodes: 12
+      - type: custom:floppy-upcoming-card
+        title: Unwatched aired · flat list
+        mode: unwatched_aired
+        period: all
+        layout: list
+        max_episodes: 12
+      - type: custom:floppy-upcoming-card
+        title: All · no controls
+        mode: all
+        period: all
+        layout: grouped
+        show_filter: false
+        show_period: false
+        show_layout: false
+        max_episodes: 8
+
+  - title: Actions
+    path: actions
+    icon: mdi:play-circle-outline
+    cards:
+      - type: markdown
+        content: |
+          ## Service actions
+          **Refresh** is safe. The other buttons write to the live parents
+          Floppy account and ask for confirmation first. Use **Unwatch** to undo
+          the watch action. **Set progress** and **Scrobble** update the resume
+          position for Jeopardy season 43, episode 21, which is already in
+          Continue watching.
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: button
+            name: Refresh Floppy
+            icon: mdi:refresh
+            tap_action:
+              action: call-service
+              service: floppy.refresh
+          - type: button
+            name: Watch S43E58
+            icon: mdi:eye-check
+            tap_action:
+              action: call-service
+              service: floppy.watch_episode
+              confirmation:
+                text: This writes a watched episode to Floppy. Continue?
+              service_data:
+                media_id: "2912"
+                season: 43
+                episode: 58
+          - type: button
+            name: Unwatch S43E58
+            icon: mdi:eye-remove
+            tap_action:
+              action: call-service
+              service: floppy.unwatch_episode
+              confirmation:
+                text: This removes the play for S43E58 from Floppy. Continue?
+              service_data:
+                media_id: "2912"
+                season: 43
+                episode: 58
+          - type: button
+            name: Set progress · S43E21 · 10 min
+            icon: mdi:progress-clock
+            tap_action:
+              action: call-service
+              service: floppy.set_progress
+              confirmation:
+                text: This updates the resume position in Floppy. Continue?
+              service_data:
+                media_id: "2912"
+                media_type: episode
+                season: 43
+                episode: 21
+                position_seconds: 600
+                duration_seconds: 1876
+          - type: button
+            name: Scrobble stop · S43E21
+            icon: mdi:stop-circle-outline
+            tap_action:
+              action: call-service
+              service: floppy.scrobble
+              confirmation:
+                text: This sends a stop scrobble to Floppy. Continue?
+              service_data:
+                action: stop
+                media_type: episode
+                media_id: "2912"
+                season: 43
+                episode: 21
+                position_seconds: 600
+                duration_seconds: 1876
+          - type: button
+            name: Open Floppy calendar
+            icon: mdi:open-in-new
+            tap_action:
+              action: url
+              url_path: https://floppy.example.com/calendar
+      - type: markdown
+        content: |
+          ### What to verify
+          - Refresh updates `sensor.floppy_*` without a restart.
+          - Watch/unwatch changes `sensor.floppy_recent_history` and the
+            unwatched-aired count.
+          - Set progress changes the `sensor.floppy_continue_watching` result.
+          - Scrobble stop adds a play to Floppy history.
+          - `media_player.floppy_now_playing` follows Floppy's now-playing
+            endpoint.

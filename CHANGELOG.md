@@ -4,6 +4,9 @@ All notable changes follow [Semantic Versioning](https://semver.org/).
 
 ## 0.4.0
 
+- Add `examples/floppy-dashboard.yaml`, a separate dashboard covering the
+  card, calendar, sensors, history, now playing and write services.
+
 - Register the native calendar platform, which was missing its
   `async_setup_entry` and therefore never created `calendar.floppy_calendar`.
 - Use Floppy's event-level calendar date instead of stale item release

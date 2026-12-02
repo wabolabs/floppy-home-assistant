@@ -132,7 +132,7 @@ For a poster-rich view, use the bundled card or an Upcoming Media Card pointed a
 - [Installation and configuration](docs/install.md)
 - [Entities and attributes](docs/entities.md)
 - [Services](docs/services.md)
-- [Dashboard examples](docs/dashboard.md)
+- [Dashboard examples and the separate Floppy test dashboard](docs/dashboard.md)
 - [Development, tests and releases](docs/development.md)
 - [Test on a real Home Assistant instance](docs/local-testing.md)
 - [Marketplace publication checklist](docs/marketplace.md)

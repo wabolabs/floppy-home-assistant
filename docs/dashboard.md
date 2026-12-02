@@ -68,3 +68,43 @@ action:
       title: "Upcoming: {{ trigger.calendar_event.summary }}"
       message: "{{ trigger.calendar_event.description }}"
 ```
+
+
+## Separate Floppy test dashboard
+
+`examples/floppy-dashboard.yaml` is a complete dashboard for exercising the
+integration without changing an existing dashboard. It has four views:
+
+- **Upcoming** — bundled card plus the native Floppy calendar
+- **Sensors** — every Floppy sensor, history graph and now-playing card
+- **Card lab** — grouped, flat-list and by-series layouts with different modes
+- **Actions** — refresh plus confirmation-gated watch, unwatch, progress and
+  scrobble service calls
+
+To install it:
+
+1. Copy `examples/floppy-dashboard.yaml` to the Home Assistant configuration
+   folder as `floppy-dashboard.yaml`.
+2. Add the bundled card as a **JavaScript Module** under
+   **Settings → Dashboards → Resources**:
+   `/floppy/static/floppy-upcoming-card.js`
+3. Register the dashboard in `configuration.yaml`:
+
+   ```yaml
+   lovelace:
+     dashboards:
+       floppy-test:
+         mode: yaml
+         title: Floppy
+         icon: mdi:movie-open
+         show_in_sidebar: true
+         filename: floppy-dashboard.yaml
+   ```
+
+4. Restart Home Assistant and open `/floppy-test/upcoming`.
+
+The Actions view writes to the live Floppy account. Each write button has a
+confirmation dialog, and **Unwatch S43E58** undoes the watch action.
+
+Replace `https://floppy.example.com/calendar` in the example with your own
+Floppy URL if you keep the **Open Floppy calendar** action.

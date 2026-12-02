@@ -12,7 +12,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MODE_LABELS, MODES
-from .coordinator import FloppyConfigEntry, FloppyUpdateCoordinator
+from .coordinator import (
+    FloppyConfigEntry,
+    FloppyPlaybackCoordinator,
+    FloppyUpdateCoordinator,
+)
 
 
 async def async_setup_entry(
@@ -22,9 +26,14 @@ async def async_setup_entry(
 ) -> None:
     """Set up the Floppy sensors."""
     coordinator: FloppyUpdateCoordinator = entry.runtime_data
+    playback: FloppyPlaybackCoordinator = hass.data[DOMAIN][entry.entry_id]["playback"]
     async_add_entities(
         [FloppyUpcomingSensor(coordinator, mode) for mode in MODES]
-        + [FloppyNextEpisodeSensor(coordinator)]
+        + [
+            FloppyNextEpisodeSensor(coordinator),
+            FloppyContinueWatchingSensor(playback),
+            FloppyRecentHistorySensor(coordinator),
+        ]
     )
 
 
@@ -152,3 +161,66 @@ class FloppyNextEpisodeSensor(CoordinatorEntity[FloppyUpdateCoordinator], Sensor
             "url": ep.get("url", ""),
             "media_id": ep.get("media_id", ""),
         }
+
+
+class FloppyContinueWatchingSensor(CoordinatorEntity[FloppyPlaybackCoordinator], SensorEntity):
+    """Resume positions from Floppy."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Continue watching"
+    _attr_icon = "mdi:play-circle-multiple-outline"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator: FloppyPlaybackCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_continue_watching"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.url)},
+            name="Floppy",
+            manufacturer="Floppy",
+            model="Media tracker",
+            configuration_url=self.coordinator.url,
+        )
+
+    @property
+    def native_value(self) -> int:
+        results = (self.coordinator.data or {}).get("progress", {}).get("results", [])
+        return len(results)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"results": (self.coordinator.data or {}).get("progress", {}).get("results", [])}
+
+
+class FloppyRecentHistorySensor(CoordinatorEntity[FloppyUpdateCoordinator], SensorEntity):
+    """Recently watched items from Floppy."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Recent history"
+    _attr_icon = "mdi:history"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator: FloppyUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_recent_history"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.url)},
+            name="Floppy",
+            manufacturer="Floppy",
+            model="Media tracker",
+            configuration_url=self.coordinator.url,
+        )
+
+    @property
+    def native_value(self) -> int:
+        return len((self.coordinator.data or {}).get("history", []))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"results": (self.coordinator.data or {}).get("history", [])}

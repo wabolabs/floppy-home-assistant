@@ -2,42 +2,54 @@
 
 A Home Assistant integration for [Floppy](https://github.com/dannyvfilms/Floppy), the self-hosted media tracker and diary.
 
+![Floppy upcoming card](docs/images/upcoming-card.png)
+
 This repository is an independent Wabo Labs fork of
 [`cronner/floppy-upcoming-card`](https://github.com/cronner/floppy-upcoming-card).
-The original project provided the Floppy integration scaffold, upcoming-episode
+The original project provided the integration scaffold, upcoming-episode
 sensors, and the Lovelace card. This fork keeps the useful parts while making the
-integration suitable for general use and eventual public release.
+integration suitable for general use.
 
-> **Status:** early fork. The calendar and upcoming-media sensors are the first
-> focus. Broader Floppy coverage and Home Assistant quality work are in progress.
+> **Status:** early public-ready integration. Calendar, upcoming sensors,
+> continue watching, history and now playing are implemented. Tracking services
+> cover episode watches, resume positions and scrobbles. More Floppy resources
+> are still being added.
 
 ## Features
 
-- Upcoming episodes from the Floppy calendar
-- A native Home Assistant `calendar` entity
-- Sensors for upcoming episodes by filter mode
+- Native Home Assistant `calendar` entity for upcoming episodes
+- Upcoming episode sensors by filter mode
+- Continue-watching and recent-history sensors
+- Read-only now-playing `media_player`
 - Upcoming Media Card-compatible `data` attributes
-- A bundled Lovelace card with grouped-by-date and flat-list layouts
-- Last-good data cache so the dashboard survives a Floppy outage
+- Bundled Lovelace card with grouped, list and series layouts
+- Episode watch/unwatch, progress and scrobble services
+- Last-good cache so the dashboard survives a Floppy outage
 - API key stored in the Home Assistant config entry, never in the dashboard
-- Config flow and options flow
+- Config flow, options, reauthentication and diagnostics
 
 ## Installation
 
-### HACS
+<!-- ha-marketplace:exclude-start -->
+### Home Assistant 2026.11+ Marketplace
 
-1. Open HACS → three dots → **Custom repositories**.
-2. Add `https://github.com/wabolabs/floppy-home-assistant` as an **Integration**.
-3. Install **Floppy for Home Assistant**.
-4. Restart Home Assistant.
-5. Go to **Settings → Devices & services → Add integration → Floppy**.
-6. Enter your Floppy URL and API key.
+1. Open **Settings → Marketplace**.
+2. Search for **Floppy for Home Assistant**.
+3. Install it.
+4. Go to **Settings → Devices & services → Add integration → Floppy**.
+5. Enter your Floppy URL and API key.
+
+The Marketplace is the built-in successor to HACS. On Home Assistant 2026.10
+and older, add `https://github.com/wabolabs/floppy-home-assistant` as a custom
+repository in HACS instead.
+<!-- ha-marketplace:exclude-end -->
 
 The API key is under **Settings → Access & Tokens** in Floppy. A read-only
 integration token with `catalog:read` and `watchlist:read` is sufficient for the
-current calendar/sensor features.
+calendar and sensors. Add `progress:write`, `watchlist:write` and
+`scrobble:write` if you want to use the write services.
 
-### Bundled Lovelace card
+## Bundled Lovelace card
 
 The integration serves its card at:
 
@@ -58,27 +70,46 @@ max_episodes: 24
 show_images: true
 ```
 
+More examples, including the native calendar card and the flat-list layout, are
+in [docs/dashboard.md](docs/dashboard.md).
+
 ## Entities
 
-The integration currently creates:
+| Entity | Purpose |
+|---|---|
+| `calendar.floppy_calendar` | Upcoming episodes as native calendar events |
+| `sensor.floppy_upcoming_episodes` | All upcoming episodes |
+| `sensor.floppy_upcoming_in_progress` | Upcoming in-progress shows |
+| `sensor.floppy_upcoming_not_caught_up` | Upcoming shows not caught up |
+| `sensor.floppy_upcoming_planning` | Upcoming planning items |
+| `sensor.floppy_upcoming_completed` | Upcoming completed shows |
+| `sensor.floppy_upcoming_paused` | Upcoming paused shows |
+| `sensor.floppy_upcoming_dropped` | Upcoming dropped shows |
+| `sensor.floppy_upcoming_unwatched_aired` | Released but unwatched episodes |
+| `sensor.floppy_next_episode` | Next episode |
+| `sensor.floppy_continue_watching` | Resume positions |
+| `sensor.floppy_recent_history` | Recent plays |
+| `media_player.floppy_now_playing` | Read-only now playing state |
 
-- `calendar.floppy_calendar` — upcoming episodes
-- `sensor.floppy_upcoming_episodes` — all upcoming episodes
-- `sensor.floppy_upcoming_in_progress`
-- `sensor.floppy_upcoming_not_caught_up`
-- `sensor.floppy_upcoming_planning`
-- `sensor.floppy_upcoming_completed`
-- `sensor.floppy_upcoming_paused`
-- `sensor.floppy_upcoming_dropped`
-- `sensor.floppy_upcoming_unwatched_aired`
-- `sensor.floppy_next_episode`
+The upcoming sensors expose both:
+- `results` for the bundled card
+- `data` for the Upcoming Media Card
 
-Each upcoming sensor exposes episode data in the `results` attribute for the
-bundled card. The `Next Episode` sensor exposes the next item as its state.
+See [docs/entities.md](docs/entities.md) for attributes.
+
+## Services
+
+| Service | Purpose |
+|---|---|
+| `floppy.watch_episode` | Mark an episode watched |
+| `floppy.unwatch_episode` | Remove an episode play |
+| `floppy.set_progress` | Save a resume position |
+| `floppy.scrobble` | Send start/pause/stop playback |
+| `floppy.refresh` | Refresh calendar, library and playback data |
+
+Examples are in [docs/services.md](docs/services.md).
 
 ## Calendar card
-
-The native calendar works without the bundled card:
 
 ```yaml
 type: calendar
@@ -90,35 +121,22 @@ title: Upcoming TV
 For a poster-rich view, use the bundled card or an Upcoming Media Card pointed at
 `sensor.floppy_upcoming_episodes`.
 
-## Card options
+## Documentation
 
-| Option | Default | Description |
-|---|---|---|
-| `entity` | auto | Sensor entity to read |
-| `mode` | `all` | Filter mode |
-| `layout` | `grouped` | `grouped` or `list` |
-| `title` | `Upcoming TV` | Card title |
-| `columns` | `3` | Date columns in grouped layout |
-| `max_episodes` | unlimited | Maximum episodes shown |
-| `show_images` | `true` | Show poster thumbnails |
-| `image_size` | `52` | Poster width in pixels |
-| `show_dates` | `true` | Show date labels |
-| `show_date_header` | `true` | Show the current date line |
-| `lang` | `auto` | `auto`, `da`, or `en` |
-| `hide_when_empty` | `false` | Hide the card when empty |
+- [Installation and configuration](docs/install.md)
+- [Entities and attributes](docs/entities.md)
+- [Services](docs/services.md)
+- [Dashboard examples](docs/dashboard.md)
+- [Development, tests and releases](docs/development.md)
 
 ## Known limitations
 
-- The current Floppy calendar API can return season-level or repeated dates for
-  daily shows. Date validation and all-day handling are being improved.
-- The fork is currently TV/calendar-focused. Movies, now playing, history,
-  statistics, lists and tracking services are planned.
-- The integration has not yet had a public release.
-
-## Development
-
-The integration lives in `custom_components/floppy/`. The bundled card lives at
-both `floppy-upcoming-card.js` and `custom_components/floppy/frontend/`.
+- Floppy’s calendar can return season-level or repeated dates for daily shows.
+  The integration filters past events and supplements the calendar with each
+  show’s `next_episode`, but the upstream metadata remains the limit.
+- Movies, music, podcasts, books and games are not yet exposed as first-class
+  entities; the current UI focus is TV/calendar.
+- The integration has not yet had a public Marketplace release.
 
 ## Attribution
 

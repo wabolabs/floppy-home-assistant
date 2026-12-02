@@ -69,21 +69,105 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Normalized base URL without trailing slash."""
         return self.url
 
-    async def _get(self, path: str, params: dict[str, Any] | None = None) -> Any:
-        """Perform an authenticated GET request against the Floppy API."""
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        params: dict[str, Any] | None = None,
+        body: dict[str, Any] | None = None,
+    ) -> Any:
+        """Perform an authenticated request against the Floppy API."""
         if self._session is None:
             self._session = async_get_clientsession(self.hass)
-        resp = await self._session.get(
+        resp = await self._session.request(
+            method,
             self.url + path,
             params=params,
+            json=body,
             headers={"X-API-Key": self.api_key},
             timeout=_TIMEOUT,
         )
         if resp.status in (401, 403):
             raise ConfigEntryAuthFailed("Floppy rejected the API key")
-        if resp.status != 200:
+        if resp.status >= 400:
             raise UpdateFailed(f"Floppy API returned HTTP {resp.status}")
-        return await resp.json()
+        if resp.status == 204:
+            return None
+        raw = await resp.text()
+        return json.loads(raw) if raw.strip() else None
+
+    async def _get(self, path: str, params: dict[str, Any] | None = None) -> Any:
+        return await self._request("GET", path, params=params)
+
+    async def async_watch_episode(
+        self, media_id: str, season: int, episode: int, source: str = "tmdb"
+    ) -> None:
+        await self._request(
+            "POST", f"/api/v1/media/tv/{source}/{media_id}/{season}/episodes/{episode}/watch/"
+        )
+
+    async def async_unwatch_episode(
+        self, media_id: str, season: int, episode: int, source: str = "tmdb"
+    ) -> None:
+        await self._request(
+            "DELETE", f"/api/v1/media/tv/{source}/{media_id}/{season}/episodes/{episode}/watch/"
+        )
+
+    async def async_set_progress(
+        self,
+        media_type: str,
+        media_id: str,
+        position_seconds: int,
+        duration_seconds: int | None = None,
+        season: int | None = None,
+        episode: int | None = None,
+        source: str = "tmdb",
+        completed: bool | None = None,
+    ) -> None:
+        body: dict[str, Any] = {
+            "media_type": media_type,
+            "ids": {source: str(media_id)},
+            "position_seconds": int(position_seconds),
+        }
+        if duration_seconds is not None:
+            body["duration_seconds"] = int(duration_seconds)
+        if media_type == "episode":
+            body["season_number"] = int(season or 0)
+            body["episode_number"] = int(episode or 0)
+        if completed is not None:
+            body["completed"] = bool(completed)
+        await self._request("PUT", "/api/v1/playback/progress/", body=body)
+
+    async def async_scrobble(
+        self,
+        action: str,
+        media_type: str,
+        media_id: str,
+        title: str | None = None,
+        position_seconds: int | None = None,
+        duration_seconds: int | None = None,
+        season: int | None = None,
+        episode: int | None = None,
+        source: str = "tmdb",
+        completed: bool | None = None,
+    ) -> None:
+        body: dict[str, Any] = {
+            "action": action,
+            "media_type": media_type,
+            "ids": {source: str(media_id)},
+        }
+        if title:
+            body["title"] = title
+        if position_seconds is not None:
+            body["position_seconds"] = int(position_seconds)
+        if duration_seconds is not None:
+            body["duration_seconds"] = int(duration_seconds)
+        if media_type == "episode":
+            body["season_number"] = int(season or 0)
+            body["episode_number"] = int(episode or 0)
+        if completed is not None:
+            body["completed"] = bool(completed)
+        await self._request("POST", "/api/v1/scrobble", body=body)
 
     async def _fetch_status_media_ids(self, status: int) -> set[str]:
         """Return the media_ids that have the given library status."""
@@ -284,6 +368,12 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             calendar_result = await self._get(API_CALENDAR, {"limit": 200})
             next_events = await self._fetch_next_episode_events()
+            try:
+                history_result = await self._get(
+                    "/api/v1/history/", {"limit": 20, "flat": 1}
+                )
+            except Exception:  # noqa: BLE001
+                history_result = {}
             source_events = [*next_events, *(calendar_result.get("results", []))]
             # Future episodes
             episodes = self._build_episodes(source_events, include_past=False)
@@ -339,6 +429,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "base_url": self.url,
                 "updated": datetime.now().astimezone().isoformat(timespec="seconds"),
                 "source": "live",
+                "history": history_result.get("results", []),
             }
             self._save_cache(data)
             return data
@@ -357,6 +448,47 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         from .const import MODES
 
         return MODES
+
+class FloppyPlaybackCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    """Poll now-playing and resume positions at a faster cadence."""
+
+    def __init__(self, hass: HomeAssistant, config_entry: FloppyConfigEntry) -> None:
+        super().__init__(
+            hass=hass,
+            logger=LOGGER,
+            name=f"{DOMAIN}_playback",
+            update_interval=timedelta(seconds=30),
+        )
+        self.config_entry = config_entry
+        self.url = config_entry.data[CONF_URL].rstrip("/")
+        self.api_key = config_entry.data[CONF_API_KEY]
+        self._session = None
+
+    async def _get(self, path: str, params: dict[str, Any] | None = None) -> Any:
+        if self._session is None:
+            self._session = async_get_clientsession(self.hass)
+        resp = await self._session.get(
+            self.url + path,
+            params=params,
+            headers={"X-API-Key": self.api_key},
+            timeout=_TIMEOUT,
+        )
+        if resp.status in (401, 403):
+            raise ConfigEntryAuthFailed("Floppy rejected the API key")
+        if resp.status != 200:
+            raise UpdateFailed(f"Floppy API returned HTTP {resp.status}")
+        return await resp.json()
+
+    async def _async_update_data(self) -> dict[str, Any]:
+        now_playing = await self._get("/api/v1/playback/now-playing/")
+        try:
+            progress = await self._get(
+                "/api/v1/playback/progress/", {"limit": 20}
+            )
+        except UpdateFailed:
+            progress = {"results": []}
+        return {"now_playing": now_playing, "progress": progress}
+
 
 class FloppyConfigEntry(ConfigEntry[FloppyUpdateCoordinator]):
     """Typed config entry whose runtime_data is the data coordinator."""

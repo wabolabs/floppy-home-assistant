@@ -10,12 +10,13 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN, LOGGER, URL_CARD
-from .coordinator import FloppyUpdateCoordinator
+from .coordinator import FloppyPlaybackCoordinator, FloppyUpdateCoordinator
+from .services import async_setup_services
 
 if TYPE_CHECKING:
     from .coordinator import FloppyConfigEntry
 
-PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.CALENDAR]
+PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.CALENDAR, Platform.MEDIA_PLAYER]
 
 _CARD_SERVED = False
 
@@ -44,7 +45,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: FloppyConfigEntry) -> bo
     """Set up Floppy from a config entry."""
     coordinator = FloppyUpdateCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
+    playback = FloppyPlaybackCoordinator(hass, entry)
+    await playback.async_config_entry_first_refresh()
+    await async_setup_services(hass)
     entry.runtime_data = coordinator
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
+        "data": coordinator,
+        "playback": playback,
+    }
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     await async_serve_card(hass)
@@ -53,7 +61,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: FloppyConfigEntry) -> bo
 
 async def async_unload_entry(hass: HomeAssistant, entry: FloppyConfigEntry) -> bool:
     """Unload Floppy."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    return unloaded
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: FloppyConfigEntry) -> None:

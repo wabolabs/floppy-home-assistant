@@ -1,0 +1,194 @@
+watch_episode:
+  name: Watch episode
+  description: Mark one TV episode as watched in Floppy.
+  fields:
+    entry_id:
+      name: Config entry
+      description: Optional Floppy config entry ID when multiple entries exist.
+      selector:
+        text:
+    media_id:
+      name: Media ID
+      description: The show's provider ID (for example the TMDb TV ID).
+      required: true
+      selector:
+        text:
+    source:
+      name: Source
+      description: Provider source, normally tmdb.
+      default: tmdb
+      selector:
+        text:
+    season:
+      name: Season
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 1000
+    episode:
+      name: Episode
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 10000
+
+unwatch_episode:
+  name: Unwatch episode
+  description: Remove one TV episode play from Floppy.
+  fields:
+    entry_id:
+      name: Config entry
+      selector:
+        text:
+    media_id:
+      name: Media ID
+      required: true
+      selector:
+        text:
+    source:
+      name: Source
+      default: tmdb
+      selector:
+        text:
+    season:
+      name: Season
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 1000
+    episode:
+      name: Episode
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 10000
+
+set_progress:
+  name: Set playback progress
+  description: Save a resume position for a movie or episode in Floppy.
+  fields:
+    entry_id:
+      name: Config entry
+      selector:
+        text:
+    media_id:
+      name: Media ID
+      required: true
+      selector:
+        text:
+    source:
+      name: Source
+      default: tmdb
+      selector:
+        text:
+    media_type:
+      name: Media type
+      required: true
+      selector:
+        select:
+          options: [movie, episode]
+    position_seconds:
+      name: Position (seconds)
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 1000000
+    duration_seconds:
+      name: Duration (seconds)
+      selector:
+        number:
+          min: 0
+          max: 1000000
+    season:
+      name: Season
+      selector:
+        number:
+          min: 0
+          max: 1000
+    episode:
+      name: Episode
+      selector:
+        number:
+          min: 0
+          max: 10000
+    completed:
+      name: Completed
+      selector:
+        boolean:
+
+scrobble:
+  name: Scrobble playback
+  description: Send a start, pause, or stop playback event to Floppy.
+  fields:
+    entry_id:
+      name: Config entry
+      selector:
+        text:
+    media_id:
+      name: Media ID
+      required: true
+      selector:
+        text:
+    source:
+      name: Source
+      default: tmdb
+      selector:
+        text:
+    action:
+      name: Action
+      required: true
+      selector:
+        select:
+          options: [start, pause, stop]
+    media_type:
+      name: Media type
+      required: true
+      selector:
+        select:
+          options: [movie, episode]
+    title:
+      name: Title
+      selector:
+        text:
+    position_seconds:
+      name: Position (seconds)
+      selector:
+        number:
+          min: 0
+          max: 1000000
+    duration_seconds:
+      name: Duration (seconds)
+      selector:
+        number:
+          min: 0
+          max: 1000000
+    season:
+      name: Season
+      selector:
+        number:
+          min: 0
+          max: 1000
+    episode:
+      name: Episode
+      selector:
+        number:
+          min: 0
+          max: 10000
+    completed:
+      name: Completed
+      selector:
+        boolean:
+
+refresh:
+  name: Refresh Floppy
+  description: Refresh calendar, library and playback data now.
+  fields:
+    entry_id:
+      name: Config entry
+      selector:
+        text:

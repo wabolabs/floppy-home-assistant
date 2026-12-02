@@ -68,6 +68,29 @@ def test_build_episodes_deduplicates_and_filters_past():
     assert episodes[0]["url"].startswith("http://floppy.example/details/")
 
 
+def test_build_episodes_prefers_the_calendar_event_date():
+    coordinator = _coordinator(None)
+    coordinator.url = "http://floppy.example"
+    event_date = (datetime.now(UTC) + timedelta(days=1)).replace(microsecond=0)
+    stale_item_date = (datetime.now(UTC) + timedelta(days=60)).replace(microsecond=0)
+    episodes = coordinator._build_episodes(
+        [
+            {
+                "datetime": event_date.isoformat(),
+                "item": {
+                    "media_id": "2912",
+                    "title": "Jeopardy!",
+                    "season_number": 43,
+                    "episode_number": 57,
+                    "release_datetime": stale_item_date.isoformat(),
+                },
+            }
+        ]
+    )
+    assert len(episodes) == 1
+    assert episodes[0]["datetime"] == event_date.isoformat(timespec="seconds")
+
+
 def test_build_episodes_skips_invalid_and_unknown_items():
     coordinator = _coordinator(None)
     coordinator.url = "http://floppy.example"

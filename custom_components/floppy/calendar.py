@@ -90,6 +90,11 @@ class FloppyCalendar(CoordinatorEntity[FloppyUpdateCoordinator], CalendarEntity)
 
     def _episodes(self) -> list[dict[str, Any]]:
         data = self.coordinator.data or {}
+        # The calendar mirrors Floppy's calendar page: current and past months
+        # are navigable, not only the upcoming list used by the card.
+        library = data.get("library")
+        if isinstance(library, list):
+            return library
         return data.get("results", {}).get("all", {}).get("results", [])
 
     @property

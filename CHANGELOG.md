@@ -2,10 +2,14 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.0
 
 - Register the native calendar platform, which was missing its
   `async_setup_entry` and therefore never created `calendar.floppy_calendar`.
+- Use Floppy's event-level calendar date instead of stale item release
+  metadata, so events land in the same month as Floppy's calendar page.
+- Keep past and future episodes for the native calendar while the card
+  sensors remain upcoming-only.
 - Validate and normalize config/options URLs; reject credentials, query strings,
   fragments and non-HTTP(S) schemes.
 - Reject unsafe media IDs and source names before building API paths.

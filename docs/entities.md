@@ -2,7 +2,11 @@
 
 ## Calendar
 
-`calendar.floppy_calendar` contains upcoming episodes. Each event has:
+`calendar.floppy_calendar` contains the events from Floppy's calendar for the
+month range Home Assistant asks for, including past months. This mirrors the
+navigable Floppy calendar page. The card sensors remain upcoming-only.
+
+Each event has:
 
 - a stable UID based on Floppy’s media ID, season and episode
 - a real start and end time

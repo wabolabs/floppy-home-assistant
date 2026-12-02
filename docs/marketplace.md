@@ -26,7 +26,7 @@ the same `hacs.json`, integration layout and HACS action as the old catalog.
 | Manifest + categories | Complete |
 | Brand icon | Complete |
 | Description/topics/issues | Complete |
-| Full release | `v0.3.3` exists |
+| Full release | `v0.4.0` pending |
 | HACS action | Configured; skipped automatically while private |
 | hassfest | Passing |
 | Integration tests | 65 passing |

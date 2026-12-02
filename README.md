@@ -23,7 +23,7 @@ integration suitable for general use.
 
 ## Features
 
-- Native Home Assistant `calendar` entity for upcoming episodes
+- Native Home Assistant `calendar` entity with past and upcoming Floppy events
 - Upcoming episode sensors by filter mode
 - Continue-watching and recent-history sensors
 - Read-only now-playing `media_player`
@@ -83,7 +83,7 @@ in [docs/dashboard.md](docs/dashboard.md).
 
 | Entity | Purpose |
 |---|---|
-| `calendar.floppy_calendar` | Upcoming episodes as native calendar events |
+| `calendar.floppy_calendar` | Floppy calendar events, including past months |
 | `sensor.floppy_upcoming_episodes` | All upcoming episodes |
 | `sensor.floppy_upcoming_in_progress` | Upcoming in-progress shows |
 | `sensor.floppy_upcoming_not_caught_up` | Upcoming shows not caught up |
@@ -140,8 +140,9 @@ For a poster-rich view, use the bundled card or an Upcoming Media Card pointed a
 ## Known limitations
 
 - Floppy’s calendar can return season-level or repeated dates for daily shows.
-  The integration filters past events and supplements the calendar with each
-  show’s `next_episode`, but the upstream metadata remains the limit.
+  The card stays upcoming-only and supplements the calendar with each show’s
+  `next_episode`; the native calendar also keeps past months so it can mirror
+  Floppy’s calendar page. The upstream metadata remains the limit.
 - Movies, music, podcasts, books and games are not yet exposed as first-class
   entities; the current UI focus is TV/calendar.
 - The integration has not yet had a public Marketplace release.

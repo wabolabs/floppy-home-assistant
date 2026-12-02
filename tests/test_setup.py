@@ -136,3 +136,60 @@ async def test_setup_sends_api_key(hass, mock_floppy, config_entry):
     ]
     assert calendar_calls
     assert calendar_calls[0][3]["X-API-Key"] == API_KEY
+
+
+async def test_calendar_keeps_past_events_for_month_navigation(hass, aioclient_mock, config_entry):
+    now = datetime.now(UTC).replace(microsecond=0)
+    event_date = now - timedelta(days=2)
+    stale_item_date = now + timedelta(days=30)
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/calendar/",
+        json={
+            "results": [
+                {
+                    "datetime": event_date.isoformat(),
+                    "item": {
+                        "media_id": "2912",
+                        "media_type": "episode",
+                        "source": "tmdb",
+                        "title": "Jeopardy!",
+                        "season_number": 43,
+                        "episode_number": 57,
+                        "release_datetime": stale_item_date.isoformat(),
+                        "runtime_minutes": 30,
+                    },
+                }
+            ]
+        },
+    )
+    for params in (
+        {"status": 0, "limit": 200},
+        {"status": 1, "limit": 200},
+        {"status": 0, "limit": 200, "offset": 0},
+        {"status": 1, "limit": 200, "offset": 0},
+        {"status": 2, "limit": 200, "offset": 0},
+        {"status": 3, "limit": 200, "offset": 0},
+        {"status": 4, "limit": 200, "offset": 0},
+        {"progress": "not_caught_up", "limit": 200, "offset": 0},
+    ):
+        aioclient_mock.get(
+            f"{BASE_URL}/api/v1/media/tv/",
+            json={"results": [], "pagination": {"next": None}},
+            params=params,
+        )
+    aioclient_mock.get(f"{BASE_URL}/api/v1/history/", json={"results": []})
+    aioclient_mock.get(f"{BASE_URL}/api/v1/playback/now-playing/", json={"active": False})
+    aioclient_mock.get(f"{BASE_URL}/api/v1/playback/progress/", json={"results": []})
+
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    # The card remains upcoming-only, while the calendar can navigate back.
+    assert hass.states.get("sensor.floppy_upcoming_episodes").state == "0"
+    assert hass.states.get("sensor.floppy_upcoming_unwatched_aired").state == "1"
+
+    entity = hass.data[DATA_INSTANCES]["calendar"].get_entity("calendar.floppy_calendar")
+    events = await entity.async_get_events(hass, now - timedelta(days=5), now + timedelta(days=1))
+    assert len(events) == 1
+    assert events[0].summary == "Jeopardy! · S43E57"
+    assert entity.event is None

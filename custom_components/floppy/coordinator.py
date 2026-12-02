@@ -299,11 +299,14 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         seen: set[tuple[str, Any, Any]] = set()
         for event in calendar_results:
             item = event.get("item") or {}
+            # The calendar event's own datetime is the authoritative release
+            # slot. Item release_datetime can be stale metadata from the
+            # provider and would place the event in the wrong month.
             event_dt = parse_datetime(
-                item.get("release_datetime")
+                event.get("datetime")
+                or item.get("release_datetime")
                 or item.get("release_date")
                 or item.get("air_date")
-                or event.get("datetime")
             )
             if event_dt is None:
                 continue
@@ -447,6 +450,9 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
             data: dict[str, Any] = {
                 "results": results_by_mode,
+                # Full past+future projection used by the native calendar.
+                # The per-mode results stay upcoming-only for the card.
+                "library": all_episodes,
                 "base_url": self.url,
                 "updated": datetime.now().astimezone().isoformat(timespec="seconds"),
                 "source": "live",

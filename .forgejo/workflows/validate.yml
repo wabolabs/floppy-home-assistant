@@ -7,15 +7,10 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    container: python:3.13
     steps:
       - uses: actions/checkout@v4
-      - name: Install Docker CLI
-        run: |
-          apt-get update -qq
-          apt-get install -y --no-install-recommends docker.io >/dev/null
+      - name: Install test dependencies
+        run: python -m pip install --quiet -r requirements_test.txt
       - name: Validate and test
-        run: |
-          docker run --rm \
-            -v "$PWD:/repo" -w /repo \
-            python:3.13 \
-            bash -lc "python -m pip install --quiet -r requirements_test.txt && make test"
+        run: make test

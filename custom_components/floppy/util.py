@@ -23,7 +23,9 @@ def parse_datetime(value: Any) -> datetime | None:
 
 def is_all_day(value: datetime) -> bool:
     """Floppy represents date-only releases with end-of-day or midnight times."""
-    local = value.astimezone()
-    if local.minute == 59 and local.second == 59:
+    # Keep the wall-clock time exactly as Floppy supplied it. Converting to
+    # the host timezone would turn midnight -05:00 into 05:00 UTC and lose the
+    # date-only signal on CI or an HA host in another timezone.
+    if value.minute == 59 and value.second == 59:
         return True
-    return (local.hour, local.minute) in _DATE_ONLY_TIMES and local.second == 0
+    return (value.hour, value.minute) in _DATE_ONLY_TIMES and value.second == 0

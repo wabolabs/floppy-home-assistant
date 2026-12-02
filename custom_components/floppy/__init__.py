@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
@@ -34,11 +34,6 @@ async def async_serve_card(hass: HomeAssistant) -> None:
         [StaticPathConfig(URL_CARD, card_file, cache_headers=True)]
     )
     _CARD_SERVED = True
-
-
-async def async_setup(_hass: HomeAssistant, _config: dict[str, Any]) -> bool:
-    """Set up the integration from YAML (unused, config-flow only)."""
-    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: FloppyConfigEntry) -> bool:

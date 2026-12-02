@@ -1,103 +1,108 @@
-# Floppy Upcoming Card
+# Floppy for Home Assistant
 
-Custom [Home Assistant](https://www.home-assistant.io/) integration + Lovelace card
-showing upcoming episodes from your self-hosted [Floppy](https://github.com/MauriceGit/floppy)
-media server, grouped by air date.
+A Home Assistant integration for [Floppy](https://github.com/dannyvfilms/Floppy), the self-hosted media tracker and diary.
+
+This repository is an independent Wabo Labs fork of
+[`cronner/floppy-upcoming-card`](https://github.com/cronner/floppy-upcoming-card).
+The original project provided the Floppy integration scaffold, upcoming-episode
+sensors, and the Lovelace card. This fork keeps the useful parts while making the
+integration suitable for general use and eventual public release.
+
+> **Status:** early fork. The calendar and upcoming-media sensors are the first
+> focus. Broader Floppy coverage and Home Assistant quality work are in progress.
 
 ## Features
 
-- **Upcoming episodes** from the Floppy calendar, filtered to `datetime >= now`
-- **Grouped by date** layout with weekday headers and `I dag` / `I morgen` / `Om N dage` labels
-- **Flat list** layout option
-- **Filter modes**: all, in progress, not caught up, planning, paused, completed, dropped
-- Poster thumbnails (auto-scaled), click-through to the episode in Floppy
-- Column count and episode limit controls
-- Danish/English date language (follows the Home Assistant locale by default)
-- Live current-date header ("I dag er det torsdag 17. september · kl. 17:32")
-- Survives Floppy outages — the integration caches the last-good payload
-- Visual card editor (UI) and full YAML configuration
-- No CORS or token exposure: the browser card only ever talks to Home Assistant
-
-## How it works
-
-| Part | Role |
-|------|------|
-| `custom_components/floppy/` | Integration that polls the Floppy API (calendar + library statuses), joins on `media_id`, and exposes one sensor per filter mode |
-| `floppy-upcoming-card.js` | Lovelace card that reads the integration's sensors and renders them |
-
-The API key is stored encrypted in the Home Assistant config entry — never in the
-dashboard, the browser, or this repository.
+- Upcoming episodes from the Floppy calendar
+- A native Home Assistant `calendar` entity
+- Sensors for upcoming episodes by filter mode
+- A bundled Lovelace card with grouped-by-date and flat-list layouts
+- Last-good data cache so the dashboard survives a Floppy outage
+- API key stored in the Home Assistant config entry, never in the dashboard
+- Config flow and options flow
 
 ## Installation
 
-### Integration (HACS)
+### HACS
 
-1. In HACS → three dots → **Custom repositories**
-2. Add `https://github.com/cronner/floppy-upcoming-card` as category **Integration**
-3. Install **Floppy**, then restart Home Assistant
-4. Settings → Devices & services → **Add Integration** → **Floppy**
-5. Enter your server URL (e.g. `http://192.168.1.2:8000`) and your Floppy API key
-   (found under Settings in Floppy), plus the update interval
+1. Open HACS → three dots → **Custom repositories**.
+2. Add `https://github.com/wabolabs/floppy-home-assistant` as an **Integration**.
+3. Install **Floppy for Home Assistant**.
+4. Restart Home Assistant.
+5. Go to **Settings → Devices & services → Add integration → Floppy**.
+6. Enter your Floppy URL and API key.
 
-### Card (HACS)
+The API key is under **Settings → Access & Tokens** in Floppy. A read-only
+integration token with `catalog:read` and `watchlist:read` is sufficient for the
+current calendar/sensor features.
 
-1. In HACS → three dots → **Custom repositories**
-2. Add `https://github.com/cronner/floppy-upcoming-card` as category **Frontend**
-   (Lovelace)
-3. Install **Floppy Upcoming Card** and reload the browser
+### Bundled Lovelace card
 
-The card is also served automatically by the integration at
-`/floppy/static/floppy-upcoming-card.js` — add that URL as a JavaScript Module
-resource under Settings → Dashboards → Resources if you installed the
-integration only.
+The integration serves its card at:
 
-## Usage
+```text
+/floppy/static/floppy-upcoming-card.js
+```
 
-Add the card to any dashboard:
+Add that URL as a **JavaScript Module** resource under
+**Settings → Dashboards → Resources**, then add the card:
 
 ```yaml
 type: custom:floppy-upcoming-card
-mode: all            # all | in_progress | not_caught_up | planning | paused | completed | dropped
-layout: grouped      # grouped | list
-title: Kommende serier
+mode: all
+layout: grouped
+title: Upcoming TV
 columns: 3
 max_episodes: 24
 show_images: true
-image_size: 52
-show_dates: true
-show_date_header: true
-lang: auto           # auto | da | en
-hide_when_empty: false
 ```
 
-All options are also available in the visual card editor.
+## Entities
 
-## Options
+The integration currently creates:
+
+- `calendar.floppy_calendar` — upcoming episodes
+- one sensor per filter mode, with episode data in the `results` attribute
+
+The exact sensor entity IDs depend on your Home Assistant language and entity
+registry. Select the sensor explicitly in the card with `entity:` if needed.
+
+## Card options
 
 | Option | Default | Description |
-|--------|---------|-------------|
-| `entity` | auto | Sensor entity to read (overrides `mode`) |
-| `mode` | `all` | Which upcoming list to show |
-| `layout` | `grouped` | `grouped` = date columns, `list` = flat rows |
-| `title` | `Kommende serier` | Card title |
-| `columns` | `3` | Number of date columns (grouped layout) |
-| `max_episodes` | unlimited | Cap on episodes shown |
+|---|---|---|
+| `entity` | auto | Sensor entity to read |
+| `mode` | `all` | Filter mode |
+| `layout` | `grouped` | `grouped` or `list` |
+| `title` | `Upcoming TV` | Card title |
+| `columns` | `3` | Date columns in grouped layout |
+| `max_episodes` | unlimited | Maximum episodes shown |
 | `show_images` | `true` | Show poster thumbnails |
-| `image_size` | `52` | Poster width in px |
-| `show_dates` | `true` | Show date headers/labels |
-| `show_date_header` | `true` | Show the current-date line above the list |
-| `lang` | `auto` | Date language; `auto` follows Home Assistant |
-| `hide_when_empty` | `false` | Render nothing when the list is empty |
+| `image_size` | `52` | Poster width in pixels |
+| `show_dates` | `true` | Show date labels |
+| `show_date_header` | `true` | Show the current date line |
+| `lang` | `auto` | `auto`, `da`, or `en` |
+| `hide_when_empty` | `false` | Hide the card when empty |
 
-## Sensors
+## Known limitations
 
-The integration creates one sensor per mode — each with `count` as its state and
-the episode data in the `results` attribute:
+- The current Floppy calendar API can return season-level or repeated dates for
+  daily shows. Date validation and all-day handling are being improved.
+- The fork is currently TV/calendar-focused. Movies, now playing, history,
+  statistics, lists and tracking services are planned.
+- The integration has not yet had a public release.
 
-- `sensor.floppy_upcoming_all`
-- `sensor.floppy_upcoming_in_progress`
-- `sensor.floppy_upcoming_not_caught_up`
-- `sensor.floppy_upcoming_planning`
-- `sensor.floppy_upcoming_paused`
-- `sensor.floppy_upcoming_completed`
-- `sensor.floppy_upcoming_dropped`
+## Development
+
+The integration lives in `custom_components/floppy/`. The bundled card lives at
+both `floppy-upcoming-card.js` and `custom_components/floppy/frontend/`.
+
+## Attribution
+
+Based on [`cronner/floppy-upcoming-card`](https://github.com/cronner/floppy-upcoming-card),
+Copyright (c) 2026 cronner, used under the MIT License. See `NOTICE` and
+`LICENSE`.
+
+## License
+
+MIT

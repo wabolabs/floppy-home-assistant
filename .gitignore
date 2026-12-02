@@ -1,2 +1,10 @@
 __pycache__/
-*.pyc
+*.py[cod]
+.venv/
+venv/
+.env
+.DS_Store
+*.log
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/

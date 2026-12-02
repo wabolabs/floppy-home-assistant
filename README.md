@@ -76,6 +76,20 @@ The integration currently creates:
 Each upcoming sensor exposes episode data in the `results` attribute for the
 bundled card. The `Next Episode` sensor exposes the next item as its state.
 
+## Calendar card
+
+The native calendar works without the bundled card:
+
+```yaml
+type: calendar
+entities:
+  - calendar.floppy_calendar
+title: Upcoming TV
+```
+
+For a poster-rich view, use the bundled card or an Upcoming Media Card pointed at
+`sensor.floppy_upcoming_episodes`.
+
 ## Card options
 
 | Option | Default | Description |

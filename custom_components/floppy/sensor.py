@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
@@ -163,7 +162,9 @@ class FloppyNextEpisodeSensor(CoordinatorEntity[FloppyUpdateCoordinator], Sensor
         }
 
 
-class FloppyContinueWatchingSensor(CoordinatorEntity[FloppyPlaybackCoordinator], SensorEntity):
+class FloppyContinueWatchingSensor(
+    CoordinatorEntity[FloppyPlaybackCoordinator], SensorEntity
+):
     """Resume positions from Floppy."""
 
     _attr_has_entity_name = True
@@ -192,10 +193,16 @@ class FloppyContinueWatchingSensor(CoordinatorEntity[FloppyPlaybackCoordinator],
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {"results": (self.coordinator.data or {}).get("progress", {}).get("results", [])}
+        return {
+            "results": (self.coordinator.data or {})
+            .get("progress", {})
+            .get("results", [])
+        }
 
 
-class FloppyRecentHistorySensor(CoordinatorEntity[FloppyUpdateCoordinator], SensorEntity):
+class FloppyRecentHistorySensor(
+    CoordinatorEntity[FloppyUpdateCoordinator], SensorEntity
+):
     """Recently watched items from Floppy."""
 
     _attr_has_entity_name = True

@@ -55,11 +55,11 @@ class FloppyFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 await self._test_connection(
                     user_input[CONF_URL], user_input[CONF_API_KEY]
                 )
-            except InvalidAuth as exception:
+            except InvalidAuth:
                 errors["base"] = "invalid_auth"
-            except CannotConnect as exception:
+            except CannotConnect:
                 errors["base"] = "cannot_connect"
-            except Exception as exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001
                 errors["base"] = "cannot_connect"
             else:
                 normalized = user_input[CONF_URL].rstrip("/").lower()
@@ -125,7 +125,9 @@ class FloppyFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
-                await self._test_connection(entry.data[CONF_URL], user_input[CONF_API_KEY])
+                await self._test_connection(
+                    entry.data[CONF_URL], user_input[CONF_API_KEY]
+                )
             except InvalidAuth:
                 errors["base"] = "invalid_auth"
             except CannotConnect:

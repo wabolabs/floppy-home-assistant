@@ -37,6 +37,8 @@ if TYPE_CHECKING:
 _PAGE_LIMIT = 200
 _MAX_PAGES_PER_STATUS = 5
 _TIMEOUT = 15
+
+
 class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Fetch upcoming episodes and library statuses from Floppy."""
 
@@ -60,9 +62,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.url = config_entry.data[CONF_URL].rstrip("/")
         self.api_key = config_entry.data[CONF_API_KEY]
         self._session = None
-        self._cache_file = os.path.join(
-            hass.config.path(DOMAIN), "last_good.json"
-        )
+        self._cache_file = os.path.join(hass.config.path(DOMAIN), "last_good.json")
 
     @property
     def base_url(self) -> str:
@@ -103,14 +103,16 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self, media_id: str, season: int, episode: int, source: str = "tmdb"
     ) -> None:
         await self._request(
-            "POST", f"/api/v1/media/tv/{source}/{media_id}/{season}/episodes/{episode}/watch/"
+            "POST",
+            f"/api/v1/media/tv/{source}/{media_id}/{season}/episodes/{episode}/watch/",
         )
 
     async def async_unwatch_episode(
         self, media_id: str, season: int, episode: int, source: str = "tmdb"
     ) -> None:
         await self._request(
-            "DELETE", f"/api/v1/media/tv/{source}/{media_id}/{season}/episodes/{episode}/watch/"
+            "DELETE",
+            f"/api/v1/media/tv/{source}/{media_id}/{season}/episodes/{episode}/watch/",
         )
 
     async def async_set_progress(
@@ -242,6 +244,8 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 page = await self._get(
                     API_MEDIA_TV, {"status": status, "limit": _PAGE_LIMIT}
                 )
+            except ConfigEntryAuthFailed:
+                raise
             except Exception as exception:  # noqa: BLE001
                 LOGGER.warning("Could not fetch Floppy next episodes: %s", exception)
                 continue
@@ -415,7 +419,8 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     watched = status_sets.get("unwatched_aired", set())
                     now = datetime.now().astimezone()
                     filtered = [
-                        e for e in all_episodes
+                        e
+                        for e in all_episodes
                         if e["media_id"] not in watched
                         and datetime.fromisoformat(e["datetime"]) < now
                     ]
@@ -433,13 +438,15 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             }
             self._save_cache(data)
             return data
-        except UpdateFailed:
+        except (ConfigEntryAuthFailed, UpdateFailed):
             raise
         except Exception as exception:  # noqa: BLE001
             LOGGER.exception("Floppy update failed")
             cached = self._load_cache()
             if cached is None:
-                raise UpdateFailed(f"Error communicating with Floppy: {exception}") from exception
+                raise UpdateFailed(
+                    f"Error communicating with Floppy: {exception}"
+                ) from exception
             cached["source"] = "cache"
             return cached
 
@@ -448,6 +455,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         from .const import MODES
 
         return MODES
+
 
 class FloppyPlaybackCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Poll now-playing and resume positions at a faster cadence."""
@@ -482,9 +490,7 @@ class FloppyPlaybackCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_update_data(self) -> dict[str, Any]:
         now_playing = await self._get("/api/v1/playback/now-playing/")
         try:
-            progress = await self._get(
-                "/api/v1/playback/progress/", {"limit": 20}
-            )
+            progress = await self._get("/api/v1/playback/progress/", {"limit": 20})
         except UpdateFailed:
             progress = {"results": []}
         return {"now_playing": now_playing, "progress": progress}

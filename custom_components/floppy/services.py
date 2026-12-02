@@ -15,8 +15,8 @@ from .coordinator import FloppyUpdateCoordinator
 _ENTRY_ID = vol.Optional("entry_id")
 _MEDIA_ID = vol.Required("media_id")
 _SOURCE = vol.Optional("source", default="tmdb")
-_SEASON = vol.Optional("season")
-_EPISODE = vol.Optional("episode")
+_SEASON = vol.Required("season")
+_EPISODE = vol.Required("episode")
 
 _SCHEMAS: dict[str, vol.Schema] = {
     "watch_episode": vol.Schema(
@@ -33,8 +33,8 @@ _SCHEMAS: dict[str, vol.Schema] = {
             vol.Required("media_type"): vol.In(["movie", "episode"]),
             vol.Required("position_seconds"): int,
             vol.Optional("duration_seconds"): int,
-            _SEASON: int,
-            _EPISODE: int,
+            vol.Optional("season"): int,
+            vol.Optional("episode"): int,
             vol.Optional("completed"): bool,
         }
     ),
@@ -48,8 +48,8 @@ _SCHEMAS: dict[str, vol.Schema] = {
             vol.Optional("title"): str,
             vol.Optional("position_seconds"): int,
             vol.Optional("duration_seconds"): int,
-            _SEASON: int,
-            _EPISODE: int,
+            vol.Optional("season"): int,
+            vol.Optional("episode"): int,
             vol.Optional("completed"): bool,
         }
     ),
@@ -91,6 +91,12 @@ async def _call(hass: HomeAssistant, call: ServiceCall, action: str) -> None:
                 str(call.data["source"]),
             )
         elif action == "set_progress":
+            if call.data["media_type"] == "episode" and (
+                call.data.get("season") is None or call.data.get("episode") is None
+            ):
+                raise HomeAssistantError(
+                    "season and episode are required for an episode"
+                )
             await coordinator.async_set_progress(
                 media_type=str(call.data["media_type"]),
                 media_id=str(call.data["media_id"]),
@@ -102,6 +108,12 @@ async def _call(hass: HomeAssistant, call: ServiceCall, action: str) -> None:
                 completed=call.data.get("completed"),
             )
         elif action == "scrobble":
+            if call.data["media_type"] == "episode" and (
+                call.data.get("season") is None or call.data.get("episode") is None
+            ):
+                raise HomeAssistantError(
+                    "season and episode are required for an episode"
+                )
             await coordinator.async_scrobble(
                 action=str(call.data["action"]),
                 media_type=str(call.data["media_type"]),

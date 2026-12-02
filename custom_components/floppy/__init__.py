@@ -26,7 +26,9 @@ async def async_serve_card(hass: HomeAssistant) -> None:
     global _CARD_SERVED  # noqa: PLW0603
     if _CARD_SERVED:
         return
-    card_file = os.path.join(os.path.dirname(__file__), "frontend", "floppy-upcoming-card.js")
+    card_file = os.path.join(
+        os.path.dirname(__file__), "frontend", "floppy-upcoming-card.js"
+    )
     if not os.path.isfile(card_file):
         LOGGER.warning("Bundled Floppy card is missing: %s", card_file)
         return
@@ -58,7 +60,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: FloppyConfigEntry) -> b
     """Unload Floppy."""
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
-        hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+        runtime = hass.data.get(DOMAIN, {}).pop(entry.entry_id, {})
+        for coordinator in runtime.values():
+            await coordinator.async_shutdown()
     return unloaded
 
 

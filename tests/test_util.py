@@ -7,7 +7,9 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "custom_components" / "floppy"))
+sys.path.insert(
+    0, str(Path(__file__).resolve().parent.parent / "custom_components" / "floppy")
+)
 
 from util import is_all_day, parse_datetime  # noqa: E402
 

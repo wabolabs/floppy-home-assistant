@@ -66,7 +66,11 @@ class FloppyNowPlaying(CoordinatorEntity[FloppyPlaybackCoordinator], MediaPlayer
 
     @property
     def state(self) -> MediaPlayerState:
-        return MediaPlayerState.PLAYING if _now_playing(self.coordinator) else MediaPlayerState.IDLE
+        return (
+            MediaPlayerState.PLAYING
+            if _now_playing(self.coordinator)
+            else MediaPlayerState.IDLE
+        )
 
     @property
     def media_title(self) -> str | None:
@@ -82,9 +86,12 @@ class FloppyNowPlaying(CoordinatorEntity[FloppyPlaybackCoordinator], MediaPlayer
     def media_content_type(self) -> str | None:
         item = _item(self.coordinator)
         media_type = item.get("media_type") or item.get("type")
-        return {"episode": "tvshow", "tv": "tvshow", "movie": "movie", "track": "music"}.get(
-            media_type, media_type
-        )
+        return {
+            "episode": "tvshow",
+            "tv": "tvshow",
+            "movie": "movie",
+            "track": "music",
+        }.get(media_type, media_type)
 
     @property
     def media_image_url(self) -> str | None:

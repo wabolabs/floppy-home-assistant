@@ -2,6 +2,12 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org/).
 
+## 0.3.2
+
+- Validate episode season/episode in write services.
+- Propagate authentication failures so reauth starts instead of serving cache.
+- Add Ruff lint/format checks and clean up imports.
+
 ## 0.3.1
 
 - Add Marketplace categories and brand icon.

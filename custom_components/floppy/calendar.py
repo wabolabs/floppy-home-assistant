@@ -8,12 +8,11 @@ from typing import Any
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .coordinator import FloppyConfigEntry, FloppyUpdateCoordinator
+from .coordinator import FloppyUpdateCoordinator
 
 
 def _event_start(event: CalendarEvent) -> datetime:

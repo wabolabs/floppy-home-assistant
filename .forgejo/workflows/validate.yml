@@ -9,10 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install test dependencies
-        run: python3 -m pip install --quiet -r requirements_test.txt
       - name: Validate and test
-        run: make test
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo" -w /repo \
+            python:3.13 \
+            bash -lc "python -m pip install --quiet -r requirements_test.txt && make test"

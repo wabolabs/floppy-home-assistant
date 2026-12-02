@@ -5,12 +5,12 @@
     "@wabolabs"
   ],
   "config_flow": true,
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/wabolabs/floppy-home-assistant",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/wabolabs/floppy-home-assistant/issues",
   "requirements": [],
-  "version": "0.3.0",
-  "dependencies": [
-    "http"
-  ]
+  "version": "0.3.0"
 }

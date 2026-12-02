@@ -62,10 +62,18 @@ show_images: true
 The integration currently creates:
 
 - `calendar.floppy_calendar` — upcoming episodes
-- one sensor per filter mode, with episode data in the `results` attribute
+- `sensor.floppy_upcoming_episodes` — all upcoming episodes
+- `sensor.floppy_upcoming_in_progress`
+- `sensor.floppy_upcoming_not_caught_up`
+- `sensor.floppy_upcoming_planning`
+- `sensor.floppy_upcoming_completed`
+- `sensor.floppy_upcoming_paused`
+- `sensor.floppy_upcoming_dropped`
+- `sensor.floppy_upcoming_unwatched_aired`
+- `sensor.floppy_next_episode`
 
-The exact sensor entity IDs depend on your Home Assistant language and entity
-registry. Select the sensor explicitly in the card with `entity:` if needed.
+Each upcoming sensor exposes episode data in the `results` attribute for the
+bundled card. The `Next Episode` sensor exposes the next item as its state.
 
 ## Card options
 

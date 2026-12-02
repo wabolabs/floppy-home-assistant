@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
@@ -10,26 +10,57 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .coordinator import FloppyConfigEntry, FloppyUpdateCoordinator
 
 
-async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: FloppyConfigEntry,
-    async_add_entities: AddEntitiesCallback,
-) -> None:
-    """Set up the Floppy calendar."""
-    coordinator: FloppyUpdateCoordinator = entry.runtime_data
-    async_add_entities([FloppyCalendar(coordinator)])
+def _event_start(event: CalendarEvent) -> datetime:
+    """Comparable start datetime for all-day and timed events."""
+    if isinstance(event.start, datetime):
+        return event.start
+    return dt_util.start_of_local_day(event.start)
+
+
+def _event_from_episode(ep: dict[str, Any]) -> CalendarEvent | None:
+    """Build a native HA calendar event from one Floppy episode."""
+    try:
+        raw = datetime.fromisoformat(ep["datetime"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if ep.get("all_day"):
+        start = dt_util.as_local(raw).date()
+        end = start + timedelta(days=1)
+    else:
+        start = dt_util.as_local(raw)
+        minutes = ep.get("runtime_minutes") or 30
+        try:
+            minutes = max(1, int(minutes))
+        except (TypeError, ValueError):
+            minutes = 30
+        end = start + timedelta(minutes=minutes)
+    summary = ep.get("title") or "Floppy"
+    if ep.get("season") is not None and ep.get("episode") is not None:
+        summary = f"{summary} · S{int(ep['season']):02d}E{int(ep['episode']):02d}"
+    description = ep.get("synopsis") or ""
+    if ep.get("url"):
+        description = f"{description}\n\n{ep['url']}".strip()
+    return CalendarEvent(
+        start=start,
+        end=end,
+        summary=summary,
+        description=description or None,
+        location="Floppy",
+        uid=ep.get("uid"),
+    )
 
 
 class FloppyCalendar(CoordinatorEntity[FloppyUpdateCoordinator], CalendarEntity):
     """Calendar showing upcoming episodes from Floppy."""
 
     _attr_has_entity_name = True
-    _attr_name = "Floppy Calendar"
+    _attr_name = "Calendar"
     _attr_icon = "mdi:calendar-star"
 
     def __init__(self, coordinator: FloppyUpdateCoordinator) -> None:
@@ -44,34 +75,31 @@ class FloppyCalendar(CoordinatorEntity[FloppyUpdateCoordinator], CalendarEntity)
             identifiers={(DOMAIN, self.coordinator.url)},
             name="Floppy",
             manufacturer="Floppy",
-            model="Media server",
+            model="Media tracker",
             configuration_url=self.coordinator.url,
         )
 
+    def _episodes(self) -> list[dict[str, Any]]:
+        data = self.coordinator.data or {}
+        return data.get("results", {}).get("all", {}).get("results", [])
+
     @property
     def event(self) -> CalendarEvent | None:
-        """Return the next upcoming episode as a calendar event."""
-        data = self.coordinator.data
-        if not data:
-            return None
-        all_results = data.get("results", {}).get("all", {}).get("results", [])
-        if not all_results:
-            return None
-        # Find the next episode
-        now = datetime.now().astimezone()
-        for ep in all_results:
-            try:
-                event_dt = datetime.fromisoformat(ep["datetime"])
-            except (TypeError, ValueError, KeyError):
+        """Return the current or next upcoming episode."""
+        now = dt_util.now()
+        upcoming: list[CalendarEvent] = []
+        for ep in self._episodes():
+            event = _event_from_episode(ep)
+            if event is None:
                 continue
-            if event_dt > now:
-                return CalendarEvent(
-                    start=event_dt,
-                    end=event_dt,
-                    summary=f"{ep['title']} - S{ep['season']}E{ep['episode']}",
-                    description=ep.get("synopsis", ""),
-                )
-        return None
+            if isinstance(event.end, datetime):
+                if event.end > now:
+                    upcoming.append(event)
+            else:
+                # All-day events end at midnight and are exclusive.
+                if event.end > now.date():
+                    upcoming.append(event)
+        return min(upcoming, key=_event_start, default=None)
 
     async def async_get_events(
         self,
@@ -80,23 +108,20 @@ class FloppyCalendar(CoordinatorEntity[FloppyUpdateCoordinator], CalendarEntity)
         end_date: datetime,
     ) -> list[CalendarEvent]:
         """Return calendar events within a datetime range."""
-        data = self.coordinator.data
-        if not data:
-            return []
-        all_results = data.get("results", {}).get("all", {}).get("results", [])
-        events = []
-        for ep in all_results:
-            try:
-                event_dt = datetime.fromisoformat(ep["datetime"])
-            except (TypeError, ValueError, KeyError):
+        events: list[CalendarEvent] = []
+        for ep in self._episodes():
+            event = _event_from_episode(ep)
+            if event is None:
                 continue
-            if start_date <= event_dt <= end_date:
-                events.append(
-                    CalendarEvent(
-                        start=event_dt,
-                        end=event_dt,
-                        summary=f"{ep['title']} - S{ep['season']}E{ep['episode']}",
-                        description=ep.get("synopsis", ""),
-                    )
-                )
-        return events
+            start = event.start
+            end = event.end
+            if isinstance(start, datetime):
+                if start < end_date and end > start_date:
+                    events.append(event)
+            else:
+                # CalendarEvent uses dates for all-day events.
+                start_dt = dt_util.start_of_local_day(start)
+                end_dt = dt_util.start_of_local_day(end)
+                if start_dt < end_date and end_dt > start_date:
+                    events.append(event)
+        return sorted(events, key=_event_start)

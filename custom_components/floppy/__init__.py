@@ -27,7 +27,7 @@ async def async_serve_card(hass: HomeAssistant) -> None:
         return
     card_file = os.path.join(os.path.dirname(__file__), "frontend", "floppy-upcoming-card.js")
     if not os.path.isfile(card_file):
-        LOGGER.warning("Floppy-kortet mangler: %s", card_file)
+        LOGGER.warning("Bundled Floppy card is missing: %s", card_file)
         return
     await hass.http.async_register_static_paths(
         [StaticPathConfig(URL_CARD, card_file, cache_headers=True)]

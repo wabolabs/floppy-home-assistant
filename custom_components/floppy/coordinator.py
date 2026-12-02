@@ -8,7 +8,7 @@ import os
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
@@ -36,6 +36,26 @@ if TYPE_CHECKING:
 _PAGE_LIMIT = 200
 _MAX_PAGES_PER_STATUS = 5
 _TIMEOUT = 15
+_DATE_ONLY_TIMES = {(0, 0), (7, 59), (11, 59), (23, 59)}
+
+
+def _parse_datetime(value: Any) -> datetime | None:
+    """Parse a Floppy datetime, tolerating date-only ISO strings."""
+    if value in (None, ""):
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=datetime.now().astimezone().tzinfo)
+    return parsed
+
+
+def _is_all_day(value: datetime) -> bool:
+    """Floppy often represents a date-only release as 00:00 or 23:59:59."""
+    local = value.astimezone()
+    return (local.hour, local.minute) in _DATE_ONLY_TIMES and local.second in (0, 59)
 
 
 class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -80,8 +100,8 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             headers={"X-API-Key": self.api_key},
             timeout=_TIMEOUT,
         )
-        if resp.status == 401 or resp.status == 403:
-            resp.raise_for_status()
+        if resp.status in (401, 403):
+            raise ConfigEntryAuthFailed("Floppy rejected the API key")
         if resp.status != 200:
             raise UpdateFailed(f"Floppy API returned HTTP {resp.status}")
         return await resp.json()
@@ -131,50 +151,75 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         ids: set[str] = set()
         # Get recent history (last 7 days, limit 500)
         try:
-            history = await self._get("/api/v1/history/", {"limit": 500})
-            for day_entry in history.get("results", []):
-                for entry in day_entry.get("entries", []):
-                    item = entry.get("item") or {}
+            history = await self._get("/api/v1/history/", {"limit": 500, "flat": 1})
+            for entry in history.get("results", []):
+                if "entries" in entry:
+                    entries = entry.get("entries") or []
+                else:
+                    entries = [entry]
+                for item_entry in entries:
+                    item = item_entry.get("item") or {}
                     media_id = item.get("media_id")
                     if media_id:
                         ids.add(str(media_id))
         except Exception as exception:
-            LOGGER.warning("Kunne ikke hente watch history: %s", exception)
+            LOGGER.warning("Could not fetch watch history: %s", exception)
         return ids
 
-    def _build_episodes(self, calendar_results: list[dict[str, Any]], include_past: bool = False) -> list[dict[str, Any]]:
-        """Project calendar events to compact episode dicts."""
+    def _build_episodes(
+        self,
+        calendar_results: list[dict[str, Any]],
+        include_past: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Project Floppy calendar events to compact, stable episode dicts."""
         now = datetime.now().astimezone()
         episodes: list[dict[str, Any]] = []
+        seen: set[tuple[str, Any, Any]] = set()
         for event in calendar_results:
             item = event.get("item") or {}
-            try:
-                event_dt = datetime.fromisoformat(str(event.get("datetime")))
-            except (TypeError, ValueError):
+            event_dt = _parse_datetime(
+                item.get("release_datetime")
+                or item.get("release_date")
+                or item.get("air_date")
+                or event.get("datetime")
+            )
+            if event_dt is None:
                 continue
-            if not include_past and event_dt < now:
-                continue
+            all_day = _is_all_day(event_dt)
+            if not include_past:
+                if all_day and event_dt.date() < now.date():
+                    continue
+                if not all_day and event_dt < now:
+                    continue
             media_id = str(item.get("media_id") or "")
-            title = item.get("title") or item.get("localized_title") or "Ukendt"
-            image = item.get("image") or ""
             season = item.get("season_number")
             episode = item.get("episode_number")
+            key = (media_id, season, episode)
+            if key in seen:
+                continue
+            seen.add(key)
+            title = item.get("title") or item.get("localized_title") or "Unknown"
             episode_url = item.get("url") or ""
-            synopsis = item.get("synopsis") or ""
+            uid = f"floppy:{item.get('media_type') or 'tv'}:{item.get('source') or 'tmdb'}:{media_id}"
+            if season is not None and episode is not None:
+                uid += f":s{season}e{episode}"
             episodes.append(
                 {
                     "media_id": media_id,
+                    "uid": uid,
                     "title": title,
                     "season": season,
                     "episode": episode,
                     "datetime": event_dt.isoformat(timespec="seconds"),
                     "date": event_dt.date().isoformat(),
-                    "image": image,
-                    "synopsis": synopsis,
+                    "all_day": all_day,
+                    "image": item.get("image") or "",
+                    "synopsis": item.get("synopsis") or "",
+                    "runtime_minutes": item.get("runtime_minutes"),
                     "url": f"{self.url}{episode_url}" if episode_url else "",
                 }
             )
-        return sorted(episodes, key=lambda e: e["datetime"])
+        return sorted(episodes, key=lambda e: (e["datetime"], e["title"]))
 
     def _filter_episodes(
         self,
@@ -211,7 +256,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 json.dump(data, f, ensure_ascii=True)
             os.replace(tmp, self._cache_file)
         except OSError as exception:
-            LOGGER.warning("Kunne ikke skrive Floppy-cache: %s", exception)
+            LOGGER.warning("Could not write Floppy cache: %s", exception)
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch data from Floppy."""
@@ -236,7 +281,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             for mode, result in zip(status_tasks, results, strict=False):
                 if isinstance(result, Exception):
                     LOGGER.warning(
-                        "Kunne ikke hente status '%s' fra Floppy: %s", mode, result
+                        "Could not fetch Floppy status '%s': %s", mode, result
                     )
                     continue
                 status_sets[mode] = result
@@ -277,7 +322,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except UpdateFailed:
             raise
         except Exception as exception:  # noqa: BLE001
-            LOGGER.exception("Floppy-opdatering fejlede")
+            LOGGER.exception("Floppy update failed")
             cached = self._load_cache()
             if cached is None:
                 raise UpdateFailed(f"Error communicating with Floppy: {exception}") from exception

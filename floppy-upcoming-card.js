@@ -141,7 +141,7 @@ class FloppyUpcomingCard extends LitElement {
   }
 
   get _title() {
-    return this.config.title || "Floppy";
+    return this.config.title || "Upcoming TV";
   }
 
   get _columns() {

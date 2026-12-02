@@ -9,6 +9,13 @@
           "api_key": "API-nøgle",
           "scan_interval": "Opdateringsinterval"
         }
+      },
+      "reauth_confirm": {
+        "title": "Godkend Floppy igen",
+        "description": "API-nøglen til {url} blev afvist. Indtast en gyldig nøgle fra Floppy.",
+        "data": {
+          "api_key": "API-nøgle"
+        }
       }
     },
     "error": {
@@ -16,7 +23,9 @@
       "invalid_auth": "API-nøglen blev afvist. Tjek nøglen i Floppy."
     },
     "abort": {
-      "already_configured": "Floppy er allerede konfigureret."
+      "already_configured": "Floppy er allerede konfigureret.",
+      "reauth_successful": "Godkendelsen lykkedes.",
+      "reauth_failed": "Floppy-konfigurationen blev ikke fundet."
     }
   },
   "options": {
@@ -26,7 +35,6 @@
         "description": "Opdater server-URL, API-nøgle og hvor tit nye episoder hentes.",
         "data": {
           "url": "Server URL",
-          "api_key": "API-nøgle",
           "scan_interval": "Opdateringsinterval"
         }
       }

@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 
+from .util import is_all_day, parse_datetime
 from .const import (
     API_CALENDAR,
     API_MEDIA_TV,
@@ -36,28 +37,6 @@ if TYPE_CHECKING:
 _PAGE_LIMIT = 200
 _MAX_PAGES_PER_STATUS = 5
 _TIMEOUT = 15
-_DATE_ONLY_TIMES = {(0, 0), (7, 59), (11, 59), (23, 59)}
-
-
-def _parse_datetime(value: Any) -> datetime | None:
-    """Parse a Floppy datetime, tolerating date-only ISO strings."""
-    if value in (None, ""):
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except (TypeError, ValueError):
-        return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=datetime.now().astimezone().tzinfo)
-    return parsed
-
-
-def _is_all_day(value: datetime) -> bool:
-    """Floppy often represents a date-only release as 00:00 or 23:59:59."""
-    local = value.astimezone()
-    return (local.hour, local.minute) in _DATE_ONLY_TIMES and local.second in (0, 59)
-
-
 class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Fetch upcoming episodes and library statuses from Floppy."""
 
@@ -166,6 +145,48 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             LOGGER.warning("Could not fetch watch history: %s", exception)
         return ids
 
+    async def _fetch_next_episode_events(self) -> list[dict[str, Any]]:
+        """Build calendar-like events from each tracked show's next episode.
+
+        Floppy's calendar can be sparse or stale for daily shows, while the
+        media list carries a next_episode object with an air date. Use it as a
+        supplement; the calendar entries still win when they are present.
+        """
+        events: list[dict[str, Any]] = []
+        for status in (0, 1):  # Planning, In progress
+            try:
+                page = await self._get(
+                    API_MEDIA_TV, {"status": status, "limit": _PAGE_LIMIT}
+                )
+            except Exception as exception:  # noqa: BLE001
+                LOGGER.warning("Could not fetch Floppy next episodes: %s", exception)
+                continue
+            for entry in page.get("results", []):
+                item = entry.get("item") or {}
+                nxt = entry.get("next_episode") or {}
+                if not nxt or nxt.get("is_rewatch"):
+                    continue
+                air_date = nxt.get("air_date")
+                if not air_date:
+                    continue
+                events.append(
+                    {
+                        "item": {
+                            **item,
+                            "media_type": "episode",
+                            "season_number": nxt.get("season_number"),
+                            "episode_number": nxt.get("episode_number"),
+                            "release_datetime": air_date,
+                            "title": item.get("title") or item.get("localized_title"),
+                            "image": nxt.get("image") or item.get("image"),
+                            "url": nxt.get("url") or item.get("url"),
+                            "synopsis": item.get("synopsis"),
+                            "runtime_minutes": item.get("runtime_minutes"),
+                        }
+                    }
+                )
+        return events
+
     def _build_episodes(
         self,
         calendar_results: list[dict[str, Any]],
@@ -177,7 +198,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         seen: set[tuple[str, Any, Any]] = set()
         for event in calendar_results:
             item = event.get("item") or {}
-            event_dt = _parse_datetime(
+            event_dt = parse_datetime(
                 item.get("release_datetime")
                 or item.get("release_date")
                 or item.get("air_date")
@@ -185,7 +206,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             if event_dt is None:
                 continue
-            all_day = _is_all_day(event_dt)
+            all_day = is_all_day(event_dt)
             if not include_past:
                 if all_day and event_dt.date() < now.date():
                     continue
@@ -262,10 +283,12 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Fetch data from Floppy."""
         try:
             calendar_result = await self._get(API_CALENDAR, {"limit": 200})
+            next_events = await self._fetch_next_episode_events()
+            source_events = [*next_events, *(calendar_result.get("results", []))]
             # Future episodes
-            episodes = self._build_episodes(calendar_result.get("results", []), include_past=False)
+            episodes = self._build_episodes(source_events, include_past=False)
             # All episodes (including past) for unwatched detection
-            all_episodes = self._build_episodes(calendar_result.get("results", []), include_past=True)
+            all_episodes = self._build_episodes(source_events, include_past=True)
 
             status_sets: dict[str, set[str]] = {}
             status_tasks = {

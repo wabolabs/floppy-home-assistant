@@ -176,7 +176,11 @@ class FloppyOptionsFlowHandler(config_entries.OptionsFlow):
         """Manage the options."""
         if user_input is not None:
             new_data = {**self._entry.data, CONF_URL: user_input[CONF_URL]}
-            self.hass.config_entries.async_update_entry(self._entry, data=new_data)
+            self.hass.config_entries.async_update_entry(
+                self._entry,
+                data=new_data,
+                unique_id=user_input[CONF_URL].rstrip("/").lower(),
+            )
             return self.async_create_entry(
                 title="", data={CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL]}
             )

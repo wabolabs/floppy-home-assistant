@@ -26,9 +26,11 @@ calendar events, coordinator projection, config flow and all-day handling.
 
 - GitHub Actions: validation/tests, hassfest, Marketplace/HACS validation and
   release creation.
-- Forgejo Actions: validation/tests on the mirrored repository.
+- Forgejo Actions: lightweight validation on the mirrored repository.
 
-The Forgejo workflow uses the same `make test` target as GitHub.
+The full Home Assistant test suite runs on GitHub; the Forgejo workflow runs
+`make validate` so the mirror has a fast, dependency-free check. Heavier
+Forgejo test jobs can be added when GitHub limits are reached.
 
 ## Versioning
 

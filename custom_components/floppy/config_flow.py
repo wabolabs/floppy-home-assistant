@@ -45,16 +45,12 @@ class FloppyFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         """Handle the initial step."""
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
-                await self._test_connection(
-                    user_input[CONF_URL], user_input[CONF_API_KEY]
-                )
+                await self._test_connection(user_input[CONF_URL], user_input[CONF_API_KEY])
             except InvalidAuth:
                 errors["base"] = "invalid_auth"
             except CannotConnect:
@@ -125,9 +121,7 @@ class FloppyFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
-                await self._test_connection(
-                    entry.data[CONF_URL], user_input[CONF_API_KEY]
-                )
+                await self._test_connection(entry.data[CONF_URL], user_input[CONF_API_KEY])
             except InvalidAuth:
                 errors["base"] = "invalid_auth"
             except CannotConnect:
@@ -172,9 +166,7 @@ class FloppyOptionsFlowHandler(config_entries.OptionsFlow):
         """Initialize the options flow."""
         self._entry = config_entry
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         """Manage the options."""
         if user_input is not None:
             new_data = {**self._entry.data, CONF_URL: user_input[CONF_URL]}
@@ -202,9 +194,7 @@ class FloppyOptionsFlowHandler(config_entries.OptionsFlow):
                         CONF_SCAN_INTERVAL,
                         default=self._entry.options.get(
                             CONF_SCAN_INTERVAL,
-                            self._entry.data.get(
-                                CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
-                            ),
+                            self._entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
                         ),
                     ): selector.NumberSelector(_TIME_BASE),
                 }

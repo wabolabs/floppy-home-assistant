@@ -137,7 +137,9 @@ class FloppyNextEpisodeSensor(CoordinatorEntity[FloppyUpdateCoordinator], Sensor
         all_results = data.get("results", {}).get("all", {}).get("results", [])
         if not all_results:
             return None
-        return f"{all_results[0]['title']} - S{all_results[0]['season']}E{all_results[0]['episode']}"
+        return (
+            f"{all_results[0]['title']} - S{all_results[0]['season']}E{all_results[0]['episode']}"
+        )
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -162,9 +164,7 @@ class FloppyNextEpisodeSensor(CoordinatorEntity[FloppyUpdateCoordinator], Sensor
         }
 
 
-class FloppyContinueWatchingSensor(
-    CoordinatorEntity[FloppyPlaybackCoordinator], SensorEntity
-):
+class FloppyContinueWatchingSensor(CoordinatorEntity[FloppyPlaybackCoordinator], SensorEntity):
     """Resume positions from Floppy."""
 
     _attr_has_entity_name = True
@@ -193,16 +193,10 @@ class FloppyContinueWatchingSensor(
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {
-            "results": (self.coordinator.data or {})
-            .get("progress", {})
-            .get("results", [])
-        }
+        return {"results": (self.coordinator.data or {}).get("progress", {}).get("results", [])}
 
 
-class FloppyRecentHistorySensor(
-    CoordinatorEntity[FloppyUpdateCoordinator], SensorEntity
-):
+class FloppyRecentHistorySensor(CoordinatorEntity[FloppyUpdateCoordinator], SensorEntity):
     """Recently watched items from Floppy."""
 
     _attr_has_entity_name = True

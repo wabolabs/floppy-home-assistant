@@ -2,6 +2,11 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org/).
 
+## 0.3.3
+
+- Align Ruff configuration with CI and clean up lint/format issues.
+- Keep CI, hassfest and release checks green for the public-ready tree.
+
 ## 0.3.2
 
 - Validate episode season/episode in write services.

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from homeassistant.components.media_player import (
@@ -66,11 +66,7 @@ class FloppyNowPlaying(CoordinatorEntity[FloppyPlaybackCoordinator], MediaPlayer
 
     @property
     def state(self) -> MediaPlayerState:
-        return (
-            MediaPlayerState.PLAYING
-            if _now_playing(self.coordinator)
-            else MediaPlayerState.IDLE
-        )
+        return MediaPlayerState.PLAYING if _now_playing(self.coordinator) else MediaPlayerState.IDLE
 
     @property
     def media_title(self) -> str | None:
@@ -114,7 +110,7 @@ class FloppyNowPlaying(CoordinatorEntity[FloppyPlaybackCoordinator], MediaPlayer
     def media_position_updated_at(self) -> datetime | None:
         if not _now_playing(self.coordinator):
             return None
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

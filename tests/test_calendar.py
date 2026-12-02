@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from custom_components.floppy.calendar import _event_from_episode
 
@@ -22,8 +22,8 @@ def test_timed_event_has_duration_and_uid():
     assert event is not None
     assert event.uid == "floppy:episode:tmdb:2912:s43e57"
     assert event.summary == "Jeopardy! · S43E57"
-    assert event.start == datetime(2026, 12, 3, 1, 0, tzinfo=timezone.utc)
-    assert event.end == datetime(2026, 12, 3, 1, 30, tzinfo=timezone.utc)
+    assert event.start == datetime(2026, 12, 3, 1, 0, tzinfo=UTC)
+    assert event.end == datetime(2026, 12, 3, 1, 30, tzinfo=UTC)
 
 
 def test_all_day_event_uses_dates():

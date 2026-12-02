@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from custom_components.floppy.coordinator import FloppyUpdateCoordinator
 
@@ -14,7 +14,7 @@ def _coordinator() -> FloppyUpdateCoordinator:
 
 
 def test_build_episodes_deduplicates_and_filters_past():
-    future = (datetime.now(timezone.utc) + timedelta(days=2)).replace(microsecond=0)
+    future = (datetime.now(UTC) + timedelta(days=2)).replace(microsecond=0)
     item = {
         "media_id": "2912",
         "media_type": "episode",

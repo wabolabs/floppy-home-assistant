@@ -27,9 +27,7 @@ async def test_user_flow_creates_entry(hass):
         "custom_components.floppy.config_flow.async_get_clientsession",
         return_value=_Session(),
     ):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": "user"}
-        )
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         assert result["type"] == "form"
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],

@@ -4,20 +4,18 @@ from __future__ import annotations
 
 import sys
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-sys.path.insert(
-    0, str(Path(__file__).resolve().parent.parent / "custom_components" / "floppy")
-)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "custom_components" / "floppy"))
 
-from util import is_all_day, parse_datetime  # noqa: E402
+from util import is_all_day, parse_datetime
 
 
 class UtilTests(unittest.TestCase):
     def test_parse_offset_datetime(self):
         parsed = parse_datetime("2026-12-02T20:00:00-05:00")
-        self.assertEqual(parsed, datetime(2026, 12, 3, 1, 0, tzinfo=timezone.utc))
+        self.assertEqual(parsed, datetime(2026, 12, 3, 1, 0, tzinfo=UTC))
 
     def test_parse_z_datetime(self):
         parsed = parse_datetime("2026-12-02T20:00:00Z")

@@ -94,9 +94,7 @@ async def _call(hass: HomeAssistant, call: ServiceCall, action: str) -> None:
             if call.data["media_type"] == "episode" and (
                 call.data.get("season") is None or call.data.get("episode") is None
             ):
-                raise HomeAssistantError(
-                    "season and episode are required for an episode"
-                )
+                raise HomeAssistantError("season and episode are required for an episode")
             await coordinator.async_set_progress(
                 media_type=str(call.data["media_type"]),
                 media_id=str(call.data["media_id"]),
@@ -111,9 +109,7 @@ async def _call(hass: HomeAssistant, call: ServiceCall, action: str) -> None:
             if call.data["media_type"] == "episode" and (
                 call.data.get("season") is None or call.data.get("episode") is None
             ):
-                raise HomeAssistantError(
-                    "season and episode are required for an episode"
-                )
+                raise HomeAssistantError("season and episode are required for an episode")
             await coordinator.async_scrobble(
                 action=str(call.data["action"]),
                 media_type=str(call.data["media_type"]),

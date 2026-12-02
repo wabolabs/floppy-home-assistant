@@ -7,12 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-MANIFEST = (
-    Path(__file__).resolve().parent.parent
-    / "custom_components"
-    / "floppy"
-    / "manifest.json"
-)
+MANIFEST = Path(__file__).resolve().parent.parent / "custom_components" / "floppy" / "manifest.json"
 
 
 def main() -> int:
@@ -22,9 +17,7 @@ def main() -> int:
     tag = sys.argv[1].removeprefix("v")
     version = json.loads(MANIFEST.read_text())["version"]
     if tag != version:
-        print(
-            f"tag {tag!r} does not match manifest version {version!r}", file=sys.stderr
-        )
+        print(f"tag {tag!r} does not match manifest version {version!r}", file=sys.stderr)
         return 1
     print(f"tag {tag} matches manifest version")
     return 0

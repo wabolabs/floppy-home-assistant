@@ -227,7 +227,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     media_id = item.get("media_id")
                     if media_id:
                         ids.add(str(media_id))
-        except Exception as exception:
+        except Exception as exception:  # noqa: BLE001
             LOGGER.warning("Could not fetch watch history: %s", exception)
         return ids
 
@@ -241,9 +241,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         events: list[dict[str, Any]] = []
         for status in (0, 1):  # Planning, In progress
             try:
-                page = await self._get(
-                    API_MEDIA_TV, {"status": status, "limit": _PAGE_LIMIT}
-                )
+                page = await self._get(API_MEDIA_TV, {"status": status, "limit": _PAGE_LIMIT})
             except ConfigEntryAuthFailed:
                 raise
             except Exception as exception:  # noqa: BLE001
@@ -309,7 +307,9 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             seen.add(key)
             title = item.get("title") or item.get("localized_title") or "Unknown"
             episode_url = item.get("url") or ""
-            uid = f"floppy:{item.get('media_type') or 'tv'}:{item.get('source') or 'tmdb'}:{media_id}"
+            uid = (
+                f"floppy:{item.get('media_type') or 'tv'}:{item.get('source') or 'tmdb'}:{media_id}"
+            )
             if season is not None and episode is not None:
                 uid += f":s{season}e{episode}"
             episodes.append(
@@ -373,9 +373,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             calendar_result = await self._get(API_CALENDAR, {"limit": 200})
             next_events = await self._fetch_next_episode_events()
             try:
-                history_result = await self._get(
-                    "/api/v1/history/", {"limit": 20, "flat": 1}
-                )
+                history_result = await self._get("/api/v1/history/", {"limit": 20, "flat": 1})
             except Exception:  # noqa: BLE001
                 history_result = {}
             source_events = [*next_events, *(calendar_result.get("results", []))]
@@ -386,20 +384,15 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
             status_sets: dict[str, set[str]] = {}
             status_tasks = {
-                mode: self._fetch_status_media_ids(status)
-                for mode, status in STATUS_MODES.items()
+                mode: self._fetch_status_media_ids(status) for mode, status in STATUS_MODES.items()
             }
             status_tasks[MODE_NOT_CAUGHT_UP] = self._fetch_not_caught_up_media_ids()
             # Fetch watched history
             status_tasks["unwatched_aired"] = self._fetch_history_media_ids()
-            results = await asyncio.gather(
-                *status_tasks.values(), return_exceptions=True
-            )
+            results = await asyncio.gather(*status_tasks.values(), return_exceptions=True)
             for mode, result in zip(status_tasks, results, strict=False):
                 if isinstance(result, Exception):
-                    LOGGER.warning(
-                        "Could not fetch Floppy status '%s': %s", mode, result
-                    )
+                    LOGGER.warning("Could not fetch Floppy status '%s': %s", mode, result)
                     continue
                 status_sets[mode] = result
 
@@ -440,13 +433,11 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return data
         except (ConfigEntryAuthFailed, UpdateFailed):
             raise
-        except Exception as exception:  # noqa: BLE001
+        except Exception as exception:
             LOGGER.exception("Floppy update failed")
             cached = self._load_cache()
             if cached is None:
-                raise UpdateFailed(
-                    f"Error communicating with Floppy: {exception}"
-                ) from exception
+                raise UpdateFailed(f"Error communicating with Floppy: {exception}") from exception
             cached["source"] = "cache"
             return cached
 

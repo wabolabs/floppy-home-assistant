@@ -23,12 +23,10 @@ _CARD_SERVED = False
 
 async def async_serve_card(hass: HomeAssistant) -> None:
     """Serve the bundled card JavaScript as a static HA route."""
-    global _CARD_SERVED  # noqa: PLW0603
+    global _CARD_SERVED
     if _CARD_SERVED:
         return
-    card_file = os.path.join(
-        os.path.dirname(__file__), "frontend", "floppy-upcoming-card.js"
-    )
+    card_file = os.path.join(os.path.dirname(__file__), "frontend", "floppy-upcoming-card.js")
     if not os.path.isfile(card_file):
         LOGGER.warning("Bundled Floppy card is missing: %s", card_file)
         return

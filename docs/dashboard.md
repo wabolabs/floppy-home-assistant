@@ -17,6 +17,8 @@ max_episodes: 24
 
 ![Grouped upcoming card](images/upcoming-card.png)
 
+*Preview with sample data.*
+
 ## Flat list
 
 ```yaml

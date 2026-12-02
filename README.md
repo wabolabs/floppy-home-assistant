@@ -4,6 +4,8 @@ A Home Assistant integration for [Floppy](https://github.com/dannyvfilms/Floppy)
 
 ![Floppy upcoming card](docs/images/upcoming-card.png)
 
+*Preview with sample data.*
+
 This repository is an independent Wabo Labs fork of
 [`cronner/floppy-upcoming-card`](https://github.com/cronner/floppy-upcoming-card).
 The original project provided the integration scaffold, upcoming-episode

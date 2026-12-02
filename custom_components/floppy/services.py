@@ -6,7 +6,7 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import DOMAIN
@@ -126,6 +126,13 @@ async def _call(hass: HomeAssistant, call: ServiceCall, action: str) -> None:
             runtime = _runtime(hass, call.data.get("entry_id"))
             await runtime["data"].async_request_refresh()
             await runtime["playback"].async_request_refresh()
+    except ValueError as error:
+        raise HomeAssistantError(str(error)) from error
+    except ConfigEntryAuthFailed as error:
+        coordinator.config_entry.async_start_reauth(hass)
+        raise HomeAssistantError(
+            "Floppy rejected the API key; reauthentication was started"
+        ) from error
     except UpdateFailed as error:
         raise HomeAssistantError(str(error)) from error
 

@@ -15,7 +15,7 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 
-from .util import is_all_day, parse_datetime
+from .util import is_all_day, parse_datetime, quote_path_segment
 from .const import (
     API_CALENDAR,
     API_MEDIA_TV,
@@ -37,6 +37,17 @@ if TYPE_CHECKING:
 _PAGE_LIMIT = 200
 _MAX_PAGES_PER_STATUS = 5
 _TIMEOUT = 15
+
+
+def _absolute_url(base_url: str, path: str) -> str:
+    """Build a safe absolute URL from a Floppy path or absolute URL."""
+    if not path:
+        return ""
+    if path.startswith("/"):
+        return f"{base_url}{path}"
+    if path.startswith(("http://", "https://")):
+        return path
+    return ""
 
 
 class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -104,7 +115,9 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         await self._request(
             "POST",
-            f"/api/v1/media/tv/{source}/{media_id}/{season}/episodes/{episode}/watch/",
+            "/api/v1/media/tv/"
+            f"{quote_path_segment(source)}/{quote_path_segment(media_id)}/"
+            f"{int(season)}/episodes/{int(episode)}/watch/",
         )
 
     async def async_unwatch_episode(
@@ -112,7 +125,9 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         await self._request(
             "DELETE",
-            f"/api/v1/media/tv/{source}/{media_id}/{season}/episodes/{episode}/watch/",
+            "/api/v1/media/tv/"
+            f"{quote_path_segment(source)}/{quote_path_segment(media_id)}/"
+            f"{int(season)}/episodes/{int(episode)}/watch/",
         )
 
     async def async_set_progress(
@@ -325,7 +340,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "image": item.get("image") or "",
                     "synopsis": item.get("synopsis") or "",
                     "runtime_minutes": item.get("runtime_minutes"),
-                    "url": f"{self.url}{episode_url}" if episode_url else "",
+                    "url": _absolute_url(self.url, episode_url),
                 }
             )
         return sorted(episodes, key=lambda e: (e["datetime"], e["title"]))
@@ -348,16 +363,16 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         allowed = status_sets.get(mode, set())
         return [e for e in episodes if e["media_id"] in allowed]
 
-    def _load_cache(self) -> dict[str, Any] | None:
-        """Load the last-good payload from disk."""
+    def _read_cache(self) -> dict[str, Any] | None:
+        """Read the last-good payload from disk (executor thread)."""
         try:
             with open(self._cache_file, encoding="utf-8") as f:
                 return json.load(f)
         except (OSError, ValueError):
             return None
 
-    def _save_cache(self, data: dict[str, Any]) -> None:
-        """Persist the last-good payload to disk."""
+    def _write_cache(self, data: dict[str, Any]) -> None:
+        """Write the last-good payload to disk (executor thread)."""
         try:
             os.makedirs(os.path.dirname(self._cache_file), exist_ok=True)
             tmp = f"{self._cache_file}.tmp"
@@ -366,6 +381,14 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             os.replace(tmp, self._cache_file)
         except OSError as exception:
             LOGGER.warning("Could not write Floppy cache: %s", exception)
+
+    async def _load_cache(self) -> dict[str, Any] | None:
+        """Load the last-good payload without blocking the event loop."""
+        return await self.hass.async_add_executor_job(self._read_cache)
+
+    async def _save_cache(self, data: dict[str, Any]) -> None:
+        """Persist the last-good payload without blocking the event loop."""
+        await self.hass.async_add_executor_job(self._write_cache, data)
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch data from Floppy."""
@@ -429,13 +452,13 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "source": "live",
                 "history": history_result.get("results", []),
             }
-            self._save_cache(data)
+            await self._save_cache(data)
             return data
-        except (ConfigEntryAuthFailed, UpdateFailed):
+        except ConfigEntryAuthFailed:
             raise
         except Exception as exception:
             LOGGER.exception("Floppy update failed")
-            cached = self._load_cache()
+            cached = await self._load_cache()
             if cached is None:
                 raise UpdateFailed(f"Error communicating with Floppy: {exception}") from exception
             cached["source"] = "cache"

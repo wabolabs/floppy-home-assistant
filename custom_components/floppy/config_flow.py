@@ -23,6 +23,7 @@ from .const import (
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
 )
+from .util import normalize_url
 
 _TIME_BASE = selector.NumberSelectorConfig(
     min=MIN_SCAN_INTERVAL,
@@ -50,21 +51,25 @@ class FloppyFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
-                await self._test_connection(user_input[CONF_URL], user_input[CONF_API_KEY])
-            except InvalidAuth:
-                errors["base"] = "invalid_auth"
-            except CannotConnect:
-                errors["base"] = "cannot_connect"
-            except Exception:  # noqa: BLE001
-                errors["base"] = "cannot_connect"
+                user_input[CONF_URL] = normalize_url(user_input[CONF_URL])
+            except ValueError:
+                errors["base"] = "invalid_url"
             else:
-                normalized = user_input[CONF_URL].rstrip("/").lower()
-                await self.async_set_unique_id(normalized)
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=f"Floppy ({user_input[CONF_URL].rstrip('/')})",
-                    data=user_input,
-                )
+                try:
+                    await self._test_connection(user_input[CONF_URL], user_input[CONF_API_KEY])
+                except InvalidAuth:
+                    errors["base"] = "invalid_auth"
+                except CannotConnect:
+                    errors["base"] = "cannot_connect"
+                except Exception:  # noqa: BLE001
+                    errors["base"] = "cannot_connect"
+                else:
+                    await self.async_set_unique_id(user_input[CONF_URL].lower())
+                    self._abort_if_unique_id_configured()
+                    return self.async_create_entry(
+                        title=f"Floppy ({user_input[CONF_URL]})",
+                        data=user_input,
+                    )
 
         return self.async_show_form(
             step_id="user",
@@ -168,16 +173,22 @@ class FloppyOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         """Manage the options."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            new_data = {**self._entry.data, CONF_URL: user_input[CONF_URL]}
-            self.hass.config_entries.async_update_entry(
-                self._entry,
-                data=new_data,
-                unique_id=user_input[CONF_URL].rstrip("/").lower(),
-            )
-            return self.async_create_entry(
-                title="", data={CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL]}
-            )
+            try:
+                normalized = normalize_url(user_input[CONF_URL])
+            except ValueError:
+                errors["base"] = "invalid_url"
+            else:
+                new_data = {**self._entry.data, CONF_URL: normalized}
+                self.hass.config_entries.async_update_entry(
+                    self._entry,
+                    data=new_data,
+                    unique_id=normalized.lower(),
+                )
+                return self.async_create_entry(
+                    title="", data={CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL]}
+                )
 
         return self.async_show_form(
             step_id="init",
@@ -199,4 +210,5 @@ class FloppyOptionsFlowHandler(config_entries.OptionsFlow):
                     ): selector.NumberSelector(_TIME_BASE),
                 }
             ),
+            errors=errors,
         )

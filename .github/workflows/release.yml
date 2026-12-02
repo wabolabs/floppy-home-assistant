@@ -12,9 +12,15 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Verify SemVer tag
-        run: python3 scripts/check_version.py "${GITHUB_REF_NAME}"
-      - uses: softprops/action-gh-release@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          generate_release_notes: true
+          persist-credentials: false
+      - name: Verify SemVer tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 scripts/check_version.py "$TAG"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --generate-notes --verify-tag

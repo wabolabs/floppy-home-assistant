@@ -1,0 +1,44 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Floppy",
+        "description": "Connect Home Assistant to your Floppy media server. You can find your API key under Settings in Floppy.",
+        "data": {
+          "url": "Server URL",
+          "api_key": "API key",
+          "scan_interval": "Update interval"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate Floppy",
+        "description": "The API key for {url} was rejected. Enter a current key from Floppy.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the Floppy server. Check the URL and that the server is running.",
+      "invalid_auth": "The API key was rejected. Check the key in Floppy.",
+      "invalid_url": "Enter an http:// or https:// URL without credentials, a query string or a fragment."
+    },
+    "abort": {
+      "already_configured": "Floppy is already configured.",
+      "reauth_successful": "Reauthentication was successful.",
+      "reauth_failed": "Could not find the Floppy config entry."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Floppy options",
+        "description": "Update the server URL, API key, and how often new episodes are fetched.",
+        "data": {
+          "url": "Server URL",
+          "scan_interval": "Update interval"
+        }
+      }
+    }
+  }
+}

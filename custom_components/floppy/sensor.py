@@ -42,6 +42,7 @@ class FloppyUpcomingSensor(CoordinatorEntity[FloppyUpdateCoordinator], SensorEnt
     _attr_has_entity_name = True
     _attr_icon = "mdi:calendar-clock"
     _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"results", "data"})
 
     def __init__(
         self,
@@ -171,6 +172,7 @@ class FloppyContinueWatchingSensor(CoordinatorEntity[FloppyPlaybackCoordinator],
     _attr_name = "Continue watching"
     _attr_icon = "mdi:play-circle-multiple-outline"
     _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"results"})
 
     def __init__(self, coordinator: FloppyPlaybackCoordinator) -> None:
         super().__init__(coordinator)
@@ -203,6 +205,7 @@ class FloppyRecentHistorySensor(CoordinatorEntity[FloppyUpdateCoordinator], Sens
     _attr_name = "Recent history"
     _attr_icon = "mdi:history"
     _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"results"})
 
     def __init__(self, coordinator: FloppyUpdateCoordinator) -> None:
         super().__init__(coordinator)

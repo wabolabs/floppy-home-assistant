@@ -2,6 +2,20 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Register the native calendar platform, which was missing its
+  `async_setup_entry` and therefore never created `calendar.floppy_calendar`.
+- Validate and normalize config/options URLs; reject credentials, query strings,
+  fragments and non-HTTP(S) schemes.
+- Reject unsafe media IDs and source names before building API paths.
+- Start reauthentication when a write service receives an authentication error.
+- Fall back to the last-good cache when Floppy returns an HTTP error.
+- Move last-good cache reads and writes off the event loop.
+- Stop recording the large card attributes in the recorder database.
+- Add English runtime translations for custom-integration installs.
+- Add unit, security and browser end-to-end coverage plus local install tooling.
+
 ## 0.3.3
 
 - Align Ruff configuration with CI and clean up lint/format issues.

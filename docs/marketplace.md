@@ -29,7 +29,9 @@ the same `hacs.json`, integration layout and HACS action as the old catalog.
 | Full release | `v0.3.3` exists |
 | HACS action | Configured; skipped automatically while private |
 | hassfest | Passing |
-| Integration tests | Passing |
+| Integration tests | 65 passing |
+| English translations | Complete (`translations/en.json`) |
+| Local install guide | Complete (`docs/local-testing.md`) |
 
 ## Before submitting
 
@@ -42,8 +44,14 @@ the same `hacs.json`, integration layout and HACS action as the old catalog.
 6. Fill in the catalog PR template with links to the passing HACS action run,
    the passing hassfest run and the latest release.
 
-Catalog review can take months. Users can add the repository through a My Home
-Assistant Marketplace link in the meantime.
+Catalog review can take months. While the catalog PR is pending, users can add
+the repository as a **custom repository** with **Settings → Marketplace → Add
+from link**. This needs no review and no catalog PR.
+
+Custom repositories must be **public GitHub repositories**. The Marketplace's
+GitHub connection only reads public information, so a private repository cannot
+be added from a link. While the repository is private, install it manually with
+[the local testing guide](local-testing.md).
 
 ## My Home Assistant link
 

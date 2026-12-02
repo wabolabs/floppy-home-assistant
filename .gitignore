@@ -8,3 +8,9 @@ venv/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+node_modules/
+e2e/public/card.js
+e2e/.card-preview.js
+e2e/playwright-report/
+e2e/test-results/
+e2e/ha/artifacts/

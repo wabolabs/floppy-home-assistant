@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "custom_components" / "floppy"))
 
-from util import is_all_day, parse_datetime
+from util import is_all_day, normalize_url, parse_datetime, quote_path_segment
 
 
 class UtilTests(unittest.TestCase):
@@ -38,6 +38,14 @@ class UtilTests(unittest.TestCase):
 
     def test_real_air_time(self):
         self.assertFalse(is_all_day(parse_datetime("2026-12-02T20:00:00-05:00")))
+
+    def test_normalize_url(self):
+        self.assertEqual(normalize_url("HTTP://Floppy.TEST:8000/"), "http://floppy.test:8000")
+
+    def test_quote_path_segment(self):
+        self.assertEqual(quote_path_segment("show-1_2"), "show-1_2")
+        with self.assertRaises(ValueError):
+            quote_path_segment("../show")
 
 
 if __name__ == "__main__":

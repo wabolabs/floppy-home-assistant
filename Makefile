@@ -2,7 +2,7 @@
 
 validate:
 	python3 -m compileall -q custom_components/floppy
-	python3 -c "import json; from pathlib import Path; [json.loads(p.read_text()) for p in Path('.').rglob('*.json') if '.git' not in p.parts]"
+	python3 -c "import json; from pathlib import Path; skip={'.git','node_modules','.pytest_cache','.ruff_cache','test-results','playwright-report'}; [json.loads(p.read_text()) for p in Path('.').rglob('*.json') if not skip & set(p.parts)]"
 
 lint:
 	ruff check custom_components tests scripts

@@ -1,0 +1,138 @@
+"""End-to-end-ish setup tests for the Floppy integration."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from homeassistant.components.calendar import CalendarEntity
+from homeassistant.const import STATE_IDLE, STATE_PLAYING
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_component import DATA_INSTANCES
+
+from custom_components.floppy.const import DOMAIN
+
+from conftest import API_KEY, BASE_URL
+
+
+async def test_setup_creates_entities_and_states(hass, mock_floppy, config_entry):
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.states.get("calendar.floppy_calendar") is not None
+    assert hass.states.get("sensor.floppy_upcoming_episodes") is not None
+    assert hass.states.get("sensor.floppy_next_episode") is not None
+    assert hass.states.get("sensor.floppy_continue_watching") is not None
+    assert hass.states.get("sensor.floppy_recent_history") is not None
+    assert hass.states.get("media_player.floppy_now_playing") is not None
+
+    upcoming = hass.states.get("sensor.floppy_upcoming_episodes")
+    assert upcoming.state == "2"
+    assert upcoming.attributes["count"] == 2
+    assert upcoming.attributes["source"] == "live"
+    assert upcoming.attributes["base_url"] == BASE_URL
+    assert len(upcoming.attributes["results"]) == 2
+    assert len(upcoming.attributes["data"]) == 2
+    assert upcoming.attributes["data"][0]["title"] in {"Jeopardy!", "The Gilded Age"}
+    assert upcoming.attributes["data"][0]["episode"].startswith("S")
+
+    next_episode = hass.states.get("sensor.floppy_next_episode")
+    assert next_episode.state.startswith("Jeopardy! - S43E57")
+    assert next_episode.attributes["media_id"] == "2912"
+    assert next_episode.attributes["url"].startswith(BASE_URL)
+
+    continue_watching = hass.states.get("sensor.floppy_continue_watching")
+    assert continue_watching.state == "1"
+    assert continue_watching.attributes["results"][0]["position_seconds"] == 300
+
+    history = hass.states.get("sensor.floppy_recent_history")
+    assert history.state == "1"
+
+    now_playing = hass.states.get("media_player.floppy_now_playing")
+    assert now_playing.state == STATE_PLAYING
+    assert now_playing.attributes["media_title"] == "Jeopardy!"
+    assert now_playing.attributes["media_position"] == 300
+    assert now_playing.attributes["media_duration"] == 1800
+
+    registry = er.async_get(hass)
+    unique_ids = {
+        entry.unique_id
+        for entry in er.async_entries_for_config_entry(registry, config_entry.entry_id)
+    }
+    assert f"{config_entry.entry_id}_calendar" in unique_ids
+    assert f"{config_entry.entry_id}_all" in unique_ids
+
+
+async def test_calendar_entity_returns_upcoming_events(hass, mock_floppy, config_entry):
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    entity = hass.data[DATA_INSTANCES]["calendar"].get_entity("calendar.floppy_calendar")
+    assert isinstance(entity, CalendarEntity)
+    assert entity.event is not None
+    assert "Jeopardy!" in entity.event.summary
+
+    start = datetime.now(UTC) - timedelta(days=1)
+    end = datetime.now(UTC) + timedelta(days=10)
+    events = await entity.async_get_events(hass, start, end)
+    assert len(events) == 2
+    assert {event.summary for event in events} == {
+        "Jeopardy! · S43E57",
+        "The Gilded Age · S04E06",
+    }
+
+
+async def test_no_now_playing_is_idle(hass, aioclient_mock, config_entry):
+    aioclient_mock.get(f"{BASE_URL}/api/v1/calendar/", json={"results": []})
+    for params in (
+        {"status": 0, "limit": 200, "offset": 0},
+        {"status": 1, "limit": 200, "offset": 0},
+    ):
+        aioclient_mock.get(
+            f"{BASE_URL}/api/v1/media/tv/",
+            json={"results": [], "pagination": {"next": None}},
+            params=params,
+        )
+    aioclient_mock.get(f"{BASE_URL}/api/v1/playback/now-playing/", json={"active": False})
+    aioclient_mock.get(f"{BASE_URL}/api/v1/playback/progress/", json={"results": []})
+
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("media_player.floppy_now_playing").state == STATE_IDLE
+    assert hass.states.get("sensor.floppy_upcoming_episodes").state == "0"
+
+
+async def test_unload_removes_runtime(hass, mock_floppy, config_entry):
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert config_entry.entry_id in hass.data[DOMAIN]
+
+    assert await hass.config_entries.async_unload(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert config_entry.entry_id not in hass.data.get(DOMAIN, {})
+    state = hass.states.get("sensor.floppy_upcoming_episodes")
+    assert state is None or state.state == "unavailable"
+
+
+def test_recorder_unrecorded_attributes_are_declared():
+    from custom_components.floppy.sensor import (
+        FloppyContinueWatchingSensor,
+        FloppyRecentHistorySensor,
+        FloppyUpcomingSensor,
+    )
+
+    assert "results" in FloppyUpcomingSensor._unrecorded_attributes
+    assert "data" in FloppyUpcomingSensor._unrecorded_attributes
+    assert "results" in FloppyContinueWatchingSensor._unrecorded_attributes
+    assert "results" in FloppyRecentHistorySensor._unrecorded_attributes
+
+
+async def test_setup_sends_api_key(hass, mock_floppy, config_entry):
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    calendar_calls = [
+        call
+        for call in mock_floppy.mock_calls
+        if call[0].upper() == "GET" and "calendar" in str(call[1])
+    ]
+    assert calendar_calls
+    assert calendar_calls[0][3]["X-API-Key"] == API_KEY

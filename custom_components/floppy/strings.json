@@ -20,7 +20,8 @@
     },
     "error": {
       "cannot_connect": "Failed to connect to the Floppy server. Check the URL and that the server is running.",
-      "invalid_auth": "The API key was rejected. Check the key in Floppy."
+      "invalid_auth": "The API key was rejected. Check the key in Floppy.",
+      "invalid_url": "Enter an http:// or https:// URL without credentials, a query string or a fragment."
     },
     "abort": {
       "already_configured": "Floppy is already configured.",

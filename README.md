@@ -16,6 +16,7 @@ integration suitable for general use and eventual public release.
 - Upcoming episodes from the Floppy calendar
 - A native Home Assistant `calendar` entity
 - Sensors for upcoming episodes by filter mode
+- Upcoming Media Card-compatible `data` attributes
 - A bundled Lovelace card with grouped-by-date and flat-list layouts
 - Last-good data cache so the dashboard survives a Floppy outage
 - API key stored in the Home Assistant config entry, never in the dashboard

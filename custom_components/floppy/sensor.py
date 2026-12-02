@@ -68,10 +68,28 @@ class FloppyUpcomingSensor(CoordinatorEntity[FloppyUpdateCoordinator], SensorEnt
         """Return rich attributes for the card."""
         data = self.coordinator.data
         mode_data = data.get("results", {}).get(self._mode, {})
+        results = mode_data.get("results", [])
         return {
             "mode": self._mode,
             "count": int(mode_data.get("count", 0)),
-            "results": mode_data.get("results", []),
+            "results": results,
+            # Shape used by the popular Upcoming Media Card.
+            "data": [
+                {
+                    "title": ep.get("title", ""),
+                    "episode": f"S{int(ep['season']):02d}E{int(ep['episode']):02d}"
+                    if ep.get("season") is not None and ep.get("episode") is not None
+                    else "",
+                    "number": f"S{int(ep['season']):02d}E{int(ep['episode']):02d}"
+                    if ep.get("season") is not None and ep.get("episode") is not None
+                    else "",
+                    "airdate": ep.get("datetime"),
+                    "poster": ep.get("image", ""),
+                    "deep_link": ep.get("url", ""),
+                    "runtime": ep.get("runtime_minutes"),
+                }
+                for ep in results
+            ],
             "updated": data.get("updated"),
             "source": data.get("source", "live"),
             "base_url": data.get("base_url", ""),

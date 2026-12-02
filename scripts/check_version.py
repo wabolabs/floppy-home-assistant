@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-MANIFEST = Path(__file__).resolve().parents[1] / "custom_components" / "floppy" / "manifest.json"
+MANIFEST = Path(__file__).resolve().parent.parent / "custom_components" / "floppy" / "manifest.json"
 
 
 def main() -> int:

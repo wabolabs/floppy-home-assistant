@@ -2,6 +2,11 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org/).
 
+## 0.3.1
+
+- Add Marketplace categories and brand icon.
+- Add CI status badges and Marketplace publication documentation.
+
 ## 0.3.0
 
 - Add now-playing `media_player`.

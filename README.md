@@ -1,5 +1,9 @@
 # Floppy for Home Assistant
 
+[![Validate](https://github.com/wabolabs/floppy-home-assistant/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/wabolabs/floppy-home-assistant/actions/workflows/validate.yml)
+[![Hassfest](https://github.com/wabolabs/floppy-home-assistant/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/wabolabs/floppy-home-assistant/actions/workflows/hassfest.yml)
+[![Marketplace validation](https://github.com/wabolabs/floppy-home-assistant/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/wabolabs/floppy-home-assistant/actions/workflows/hacs.yml)
+
 A Home Assistant integration for [Floppy](https://github.com/dannyvfilms/Floppy), the self-hosted media tracker and diary.
 
 ![Floppy upcoming card](docs/images/upcoming-card.png)
@@ -130,6 +134,7 @@ For a poster-rich view, use the bundled card or an Upcoming Media Card pointed a
 - [Services](docs/services.md)
 - [Dashboard examples](docs/dashboard.md)
 - [Development, tests and releases](docs/development.md)
+- [Marketplace publication checklist](docs/marketplace.md)
 
 ## Known limitations
 

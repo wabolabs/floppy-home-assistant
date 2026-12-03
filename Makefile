@@ -12,10 +12,10 @@ lint:
 	ruff format --check custom_components tests scripts
 
 test: validate lint
-	$(PYTHON) -m pytest -q
+	$(PYTHON) -m pytest -q --cov=custom_components.floppy --cov-report=term-missing --cov-fail-under=99
 
 coverage:
-	$(PYTHON) -m pytest -q --cov-report=html --cov-report=xml
+	$(PYTHON) -m pytest -q --cov=custom_components.floppy --cov-report=html --cov-report=xml
 
 security:
 	bandit -q -r custom_components/floppy scripts -ll

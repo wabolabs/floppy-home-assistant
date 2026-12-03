@@ -20,17 +20,46 @@ make test
 ```
 
 The suite uses `pytest-homeassistant-custom-component` and covers date parsing,
-calendar events, coordinator projection, config flow and all-day handling.
+calendar events, coordinator projection and pagination, config/options flow,
+movie and episode services, diagnostics, security regressions and coordinator
+failure handling. `make test` enforces a 99% statement-coverage gate; the
+current suite is 107 tests at 100%.
+
+For an HTML/XML report:
+
+```bash
+make coverage
+```
+
+## Security checks
+
+```bash
+python -m pip install -r requirements_security.txt
+make security
+```
+
+`make security` runs Bandit, the detect-secrets baseline scan and zizmor over
+the GitHub workflows. The same checks run in CI.
+
+## Browser tests
+
+The bundled card has four Playwright tests:
+
+```bash
+cd e2e
+npm ci
+npx playwright test
+```
+
+They render the real card in Chromium against sample entity states.
 
 ## Continuous integration
 
 - GitHub Actions: validation/tests, hassfest, Marketplace/HACS validation and
   release creation.
-- Forgejo Actions: lightweight validation on the mirrored repository.
-
-The full Home Assistant test suite runs on GitHub; the Forgejo workflow runs
-`make validate` so the mirror has a fast, dependency-free check. Heavier
-Forgejo test jobs can be added when GitHub limits are reached.
+- Forgejo Actions: unit tests, coverage, security checks and the bundled-card
+  Playwright tests. The unit job uses `uv` to install Python 3.13 because the
+  Forgejo runner image is Node-based.
 
 ## Versioning
 
@@ -56,6 +85,8 @@ as before. Once the repository is public, submit it to the catalog through
 custom_components/floppy/   integration
 docs/                       documentation and screenshots
 tests/                      pytest suite
+e2e/                        Playwright tests for the bundled card
+examples/                   example dashboard
 .github/workflows/          GitHub CI and release
 .forgejo/workflows/         Forgejo CI
 ```

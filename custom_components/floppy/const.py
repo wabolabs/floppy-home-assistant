@@ -61,5 +61,15 @@ STATUS_MODES = {
     MODE_DROPPED: 4,
 }
 
+STATUS_LABELS = {
+    0: "planning",
+    1: "in_progress",
+    2: "paused",
+    3: "completed",
+    4: "dropped",
+}
+
+COLLECTION_TYPES = ("tv", "movie")
+
 API_CALENDAR = "/api/v1/calendar/"
 API_MEDIA_TV = "/api/v1/media/tv/"

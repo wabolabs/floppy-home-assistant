@@ -24,6 +24,8 @@ async def test_setup_creates_entities_and_states(hass, mock_floppy, config_entry
     assert hass.states.get("sensor.floppy_next_episode") is not None
     assert hass.states.get("sensor.floppy_continue_watching") is not None
     assert hass.states.get("sensor.floppy_recent_history") is not None
+    assert hass.states.get("sensor.floppy_tv_library") is not None
+    assert hass.states.get("sensor.floppy_movie_library") is not None
     assert hass.states.get("media_player.floppy_now_playing") is not None
 
     upcoming = hass.states.get("sensor.floppy_upcoming_episodes")
@@ -47,6 +49,15 @@ async def test_setup_creates_entities_and_states(hass, mock_floppy, config_entry
 
     history = hass.states.get("sensor.floppy_recent_history")
     assert history.state == "1"
+
+    tv_library = hass.states.get("sensor.floppy_tv_library")
+    assert tv_library.state == "2"
+    assert tv_library.attributes["by_status"] == {"in_progress": 2}
+    assert tv_library.attributes["results"][0]["url"].startswith(BASE_URL)
+
+    movie_library = hass.states.get("sensor.floppy_movie_library")
+    assert movie_library.state == "1"
+    assert movie_library.attributes["results"][0]["title"] == "The Matrix"
 
     now_playing = hass.states.get("media_player.floppy_now_playing")
     assert now_playing.state == STATE_PLAYING

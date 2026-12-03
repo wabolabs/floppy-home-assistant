@@ -10,7 +10,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, MODE_LABELS, MODES
+from .const import DOMAIN, MODE_LABELS, MODES, STATUS_LABELS
 from .coordinator import (
     FloppyConfigEntry,
     FloppyPlaybackCoordinator,
@@ -30,6 +30,8 @@ async def async_setup_entry(
         [FloppyUpcomingSensor(coordinator, mode) for mode in MODES]
         + [
             FloppyNextEpisodeSensor(coordinator),
+            FloppyLibrarySensor(coordinator, "tv", "TV library", "mdi:television-classic"),
+            FloppyLibrarySensor(coordinator, "movie", "Movie library", "mdi:movie-open-outline"),
             FloppyContinueWatchingSensor(playback),
             FloppyRecentHistorySensor(coordinator),
         ]
@@ -103,6 +105,72 @@ class FloppyUpcomingSensor(CoordinatorEntity[FloppyUpdateCoordinator], SensorEnt
             "source": data.get("source", "live"),
             "base_url": data.get("base_url", ""),
             "connection_status": data.get("source", "live"),
+        }
+
+
+class FloppyLibrarySensor(CoordinatorEntity[FloppyUpdateCoordinator], SensorEntity):
+    """Count and list one Floppy library media type."""
+
+    _attr_has_entity_name = True
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"results"})
+
+    def __init__(
+        self,
+        coordinator: FloppyUpdateCoordinator,
+        media_type: str,
+        name: str,
+        icon: str,
+    ) -> None:
+        super().__init__(coordinator)
+        self._media_type = media_type
+        self._attr_name = name
+        self._attr_icon = icon
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{media_type}_library"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.url)},
+            name="Floppy",
+            manufacturer="Floppy",
+            model="Media tracker",
+            configuration_url=self.coordinator.url,
+        )
+
+    @property
+    def _items(self) -> list[dict[str, Any]]:
+        collections = (self.coordinator.data or {}).get("collections") or {}
+        return collections.get(self._media_type) or []
+
+    @property
+    def native_value(self) -> int:
+        return len(self._items)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        results = []
+        by_status: dict[str, int] = {}
+        for row in self._items:
+            item = row.get("item") or {}
+            status = STATUS_LABELS.get(row.get("status"), str(row.get("status")))
+            by_status[status] = by_status.get(status, 0) + 1
+            url = item.get("url") or ""
+            results.append(
+                {
+                    "media_id": str(item.get("media_id") or ""),
+                    "title": item.get("title") or "",
+                    "status": status,
+                    "progress": row.get("progress"),
+                    "image": item.get("image") or "",
+                    "url": f"{self.coordinator.url}{url}" if url.startswith("/") else url,
+                }
+            )
+        return {
+            "media_type": self._media_type,
+            "count": len(results),
+            "by_status": by_status,
+            "results": results,
         }
 
 

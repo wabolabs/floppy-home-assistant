@@ -40,6 +40,13 @@ Attributes:
 | `source` | `live` or `cache` |
 | `connection_status` | `online` or `offline` |
 
+## Library
+
+`sensor.floppy_tv_library` and `sensor.floppy_movie_library` count the tracked
+items of each type. Their `by_status` attribute counts planning, in-progress,
+paused, completed and dropped items; `results` contains compact title, status,
+progress, image and Floppy URL entries.
+
 ## Next episode
 
 `sensor.floppy_next_episode` shows the next episode as its state and exposes

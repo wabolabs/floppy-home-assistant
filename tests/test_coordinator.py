@@ -569,3 +569,65 @@ async def test_fetch_history_media_ids_logs_failure(caplog):
     coordinator._fetch_history = AsyncMock(side_effect=RuntimeError("boom"))
     assert await coordinator._fetch_history_media_ids() == set()
     assert "Could not fetch watch history" in caplog.text
+
+
+async def test_fetch_collection_paginates(hass, aioclient_mock):
+    coordinator = _coordinator(None)
+    coordinator.hass = hass
+    coordinator.url = BASE_URL
+    coordinator.api_key = API_KEY
+    coordinator._session = None
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/movie/",
+        json={
+            "results": [{"item": {"media_id": "1"}}],
+            "pagination": {"next": "page-2"},
+        },
+        params={"limit": 200, "offset": 0},
+    )
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/movie/",
+        json={
+            "results": [{"item": {"media_id": "2"}}],
+            "pagination": {"next": None},
+        },
+        params={"limit": 200, "offset": 200},
+    )
+    assert await coordinator._fetch_collection("movie") == [
+        {"item": {"media_id": "1"}},
+        {"item": {"media_id": "2"}},
+    ]
+
+
+async def test_fetch_collections_propagates_auth_failure(hass, aioclient_mock):
+    coordinator = _coordinator(None)
+    coordinator.hass = hass
+    coordinator.url = BASE_URL
+    coordinator.api_key = API_KEY
+    coordinator._session = None
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/tv/",
+        status=401,
+        params={"limit": 200, "offset": 0},
+    )
+    with pytest.raises(ConfigEntryAuthFailed):
+        await coordinator._fetch_collections()
+
+
+async def test_fetch_collections_tolerates_one_library_error(hass, aioclient_mock):
+    coordinator = _coordinator(None)
+    coordinator.hass = hass
+    coordinator.url = BASE_URL
+    coordinator.api_key = API_KEY
+    coordinator._session = None
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/tv/",
+        status=500,
+        params={"limit": 200, "offset": 0},
+    )
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/movie/",
+        json={"results": [], "pagination": {"next": None}},
+        params={"limit": 200, "offset": 0},
+    )
+    assert await coordinator._fetch_collections() == {"tv": [], "movie": []}

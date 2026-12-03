@@ -19,6 +19,7 @@ from .util import is_all_day, parse_datetime, quote_path_segment
 from .const import (
     API_CALENDAR,
     API_MEDIA_TV,
+    COLLECTION_TYPES,
     CONF_API_KEY,
     CONF_SCAN_INTERVAL,
     CONF_URL,
@@ -293,6 +294,34 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             LOGGER.warning("Could not fetch watch history: %s", exception)
         return ids
 
+    async def _fetch_collection(self, media_type: str) -> list[dict[str, Any]]:
+        """Fetch all pages of one library media type."""
+        results: list[dict[str, Any]] = []
+        offset = 0
+        for _page in range(HISTORY_MAX_PAGES):
+            page = await self._get(
+                f"/api/v1/media/{media_type}/",
+                {"limit": HISTORY_LIMIT, "offset": offset},
+            )
+            results.extend(page.get("results") or [])
+            if (page.get("pagination") or {}).get("next") is None:
+                break
+            offset += HISTORY_LIMIT
+        return results
+
+    async def _fetch_collections(self) -> dict[str, list[dict[str, Any]]]:
+        """Fetch the TV and movie libraries without failing the whole update."""
+        collections: dict[str, list[dict[str, Any]]] = {}
+        for media_type in COLLECTION_TYPES:
+            try:
+                collections[media_type] = await self._fetch_collection(media_type)
+            except ConfigEntryAuthFailed:
+                raise
+            except Exception as exception:  # noqa: BLE001
+                LOGGER.warning("Could not fetch Floppy %s library: %s", media_type, exception)
+                collections[media_type] = []
+        return collections
+
     async def _fetch_next_episode_events(self) -> list[dict[str, Any]]:
         """Build calendar-like events from each tracked show's next episode.
 
@@ -498,11 +527,13 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 entry["results"] = filtered
                 entry["count"] = len(filtered)
 
+            collections = await self._fetch_collections()
             data: dict[str, Any] = {
                 "results": results_by_mode,
                 # Full past+future projection used by the native calendar.
                 # The per-mode results stay upcoming-only for the card.
                 "library": all_episodes,
+                "collections": collections,
                 "base_url": self.url,
                 "updated": datetime.now().astimezone().isoformat(timespec="seconds"),
                 "source": "live",

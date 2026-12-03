@@ -52,6 +52,11 @@ views:
           - entity: sensor.floppy_upcoming_dropped
           - entity: sensor.floppy_upcoming_unwatched_aired
       - type: entities
+        title: Library
+        entities:
+          - entity: sensor.floppy_tv_library
+          - entity: sensor.floppy_movie_library
+      - type: entities
         title: Playback and history
         entities:
           - entity: sensor.floppy_next_episode

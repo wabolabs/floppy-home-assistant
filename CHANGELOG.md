@@ -2,6 +2,11 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org/).
 
+## 0.6.0
+
+- Add TV and movie library sensors with status breakdowns and compact results.
+- Add library cards to the example dashboard.
+
 ## 0.5.0
 
 - Add `floppy.watch_movie` and `floppy.unwatch_movie` services, including

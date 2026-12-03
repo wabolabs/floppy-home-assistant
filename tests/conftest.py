@@ -142,6 +142,52 @@ def mock_floppy(aioclient_mock):
         params={"progress": "not_caught_up", "limit": 200, "offset": 0},
     )
     aioclient_mock.get(
+        f"{base}/api/v1/media/tv/",
+        json={
+            "results": [
+                {
+                    "item": {
+                        "media_id": "2912",
+                        "title": "Jeopardy!",
+                        "image": "https://images.example/jeopardy.jpg",
+                        "url": "/details/tmdb/tv/2912",
+                    },
+                    "status": 1,
+                    "progress": 0,
+                },
+                {
+                    "item": {
+                        "media_id": "81723",
+                        "title": "The Gilded Age",
+                        "url": "/details/tmdb/tv/81723",
+                    },
+                    "status": 1,
+                    "progress": 0,
+                },
+            ],
+            "pagination": {"next": None},
+        },
+        params={"limit": 200, "offset": 0},
+    )
+    aioclient_mock.get(
+        f"{base}/api/v1/media/movie/",
+        json={
+            "results": [
+                {
+                    "item": {
+                        "media_id": "603",
+                        "title": "The Matrix",
+                        "url": "/details/tmdb/movie/603",
+                    },
+                    "status": 1,
+                    "progress": 0,
+                }
+            ],
+            "pagination": {"next": None},
+        },
+        params={"limit": 200, "offset": 0},
+    )
+    aioclient_mock.get(
         f"{base}/api/v1/history/",
         json=history_payload(),
     )

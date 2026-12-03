@@ -26,10 +26,10 @@ the same `hacs.json`, integration layout and HACS action as the old catalog.
 | Manifest + categories | Complete |
 | Brand images | Complete (icon, logo, dark logo, @2x) |
 | Description/topics/issues | Complete |
-| Full release | `v0.5.0` pending |
-| HACS action | Configured; skipped automatically while private |
+| Full release | `v0.8.0` published |
+| HACS action | Configured; skipped while private, must pass after publication |
 | hassfest | Passing |
-| Integration tests | 65 passing |
+| Integration tests | 115 passing, 100% statement coverage |
 | English translations | Complete (`translations/en.json`) |
 | Local install guide | Complete (`docs/local-testing.md`) |
 
@@ -38,7 +38,8 @@ the same `hacs.json`, integration layout and HACS action as the old catalog.
 1. Make the repository public.
 2. Run the HACS action with no `ignore` and confirm it passes.
 3. Run hassfest and confirm it passes.
-4. Publish a full GitHub release whose tag matches `manifest.json`.
+4. Confirm the latest full GitHub release tag matches `manifest.json`
+   (`v0.8.0` is already published).
 5. Open a pull request to the `hacs/default` repository's `integration` list,
    inserting `wabolabs/floppy-home-assistant` alphabetically.
 6. Fill in the catalog PR template with links to the passing HACS action run,

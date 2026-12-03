@@ -227,6 +227,26 @@ views:
                 position_seconds: 600
                 duration_seconds: 1876
           - type: button
+            name: Watch movie · Civil War
+            icon: mdi:movie-check
+            tap_action:
+              action: call-service
+              service: floppy.watch_movie
+              confirmation:
+                text: This writes a movie play to Floppy. Continue?
+              service_data:
+                media_id: "941938"
+          - type: button
+            name: Unwatch movie · Civil War
+            icon: mdi:movie-remove
+            tap_action:
+              action: call-service
+              service: floppy.unwatch_movie
+              confirmation:
+                text: This removes the latest movie play from Floppy. Continue?
+              service_data:
+                media_id: "941938"
+          - type: button
             name: Open Floppy calendar
             icon: mdi:open-in-new
             tap_action:

@@ -229,6 +229,20 @@ async def test_serve_card_missing_file_logs_and_returns(hass, caplog):
     floppy._CARD_SERVED = False
 
 
+async def test_serve_card_revalidates_after_updates(hass):
+    import custom_components.floppy as floppy
+
+    from types import SimpleNamespace
+
+    floppy._CARD_SERVED = False
+    register = AsyncMock()
+    with patch.object(hass, "http", SimpleNamespace(async_register_static_paths=register)):
+        await floppy.async_serve_card(hass)
+    paths = register.await_args.args[0]
+    assert paths[0].cache_headers is False
+    floppy._CARD_SERVED = False
+
+
 async def test_reload_entry_calls_config_entry_reload(hass, mock_floppy, config_entry):
     from custom_components.floppy import async_reload_entry
 

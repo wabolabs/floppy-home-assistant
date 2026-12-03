@@ -16,7 +16,7 @@ I would tackle the remaining gaps.
 | Services | Episode and movie watch/unwatch, video and podcast progress, scrobble, refresh |
 | Config | Config flow, reauthentication, URL/API-key rotation in options, multi-entry services, explicit confirmation for refresh intervals below 15 minutes |
 | Reliability | Last-good cache, auth-failure propagation, executor file I/O, recorder-safe attributes |
-| Tests | 115 tests, 100% statement coverage, security scans, bundled-card browser tests and a local/manual real-HA browser stack |
+| Tests | 116 tests, 100% statement coverage, security scans, bundled-card browser tests and a local/manual real-HA browser stack |
 
 ## Gaps, in priority order
 

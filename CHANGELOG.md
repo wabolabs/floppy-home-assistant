@@ -8,6 +8,7 @@ All notable changes follow [Semantic Versioning](https://semver.org/).
 - Add generic library and filterable history cards to the bundled frontend.
 - Add library, movie and history views to the example dashboard.
 - Require explicit confirmation for refresh intervals below 15 minutes.
+- Serve the bundled card with revalidation so upgrades do not stay cached.
 - Add a real Home Assistant Playwright stack and manual browser e2e workflow.
 
 ## 0.7.0

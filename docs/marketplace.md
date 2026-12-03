@@ -29,7 +29,7 @@ the same `hacs.json`, integration layout and HACS action as the old catalog.
 | Full release | `v0.8.0` published |
 | HACS action | Configured; skipped while private, must pass after publication |
 | hassfest | Passing |
-| Integration tests | 115 passing, 100% statement coverage |
+| Integration tests | 116 passing, 100% statement coverage |
 | English translations | Complete (`translations/en.json`) |
 | Local install guide | Complete (`docs/local-testing.md`) |
 

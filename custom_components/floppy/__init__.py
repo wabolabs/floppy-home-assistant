@@ -31,7 +31,7 @@ async def async_serve_card(hass: HomeAssistant) -> None:
         LOGGER.warning("Bundled Floppy card is missing: %s", card_file)
         return
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(URL_CARD, card_file, cache_headers=True)]
+        [StaticPathConfig(URL_CARD, card_file, cache_headers=False)]
     )
     _CARD_SERVED = True
 

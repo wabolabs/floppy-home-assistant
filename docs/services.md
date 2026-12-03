@@ -73,3 +73,27 @@ Actions are `start`, `pause` and `stop`. Only `stop` writes a watch to Floppy;
 ```yaml
 service: floppy.refresh
 ```
+
+## Mark a movie watched
+
+```yaml
+service: floppy.watch_movie
+data:
+  media_id: "603"
+  source: tmdb
+  external_id: movie-night-20261203
+```
+
+`external_id` is optional. Use it when the same watch might be replayed; Floppy
+returns the existing play instead of adding a duplicate.
+
+## Remove a movie play
+
+```yaml
+service: floppy.unwatch_movie
+data:
+  media_id: "603"
+  external_id: movie-night-20261203
+```
+
+Without `external_id`, the most recent play for the movie is removed.

@@ -55,6 +55,9 @@ it; prefer a named app token.
 
 If Floppy rejects the token, Home Assistant raises a repair and starts the
 reauth flow. Enter a current token; the existing entry and entities are kept.
+The integration options also accept a new API key, so a planned rotation can be
+validated and saved without waiting for the old key to fail. Leave the field
+blank to keep the current key.
 
 ## Multiple instances
 

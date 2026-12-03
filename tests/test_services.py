@@ -25,6 +25,8 @@ async def test_services_register(hass):
     for name in (
         "watch_episode",
         "unwatch_episode",
+        "watch_movie",
+        "unwatch_movie",
         "set_progress",
         "scrobble",
         "refresh",
@@ -252,3 +254,78 @@ async def test_auth_failure_starts_reauth(hass, mock_floppy, config_entry):
         and flow["context"].get("entry_id") == config_entry.entry_id
         for flow in flows
     )
+
+
+async def test_services_without_configuration(hass):
+    hass.data[DOMAIN] = {}
+    await async_setup_services(hass)
+    with pytest.raises(HomeAssistantError, match="not configured"):
+        await hass.services.async_call(DOMAIN, "refresh", {}, blocking=True)
+
+
+async def test_service_update_failed_is_wrapped(hass):
+    from homeassistant.helpers.update_coordinator import UpdateFailed
+
+    coordinator = AsyncMock()
+    coordinator.async_watch_episode.side_effect = UpdateFailed("server down")
+    playback = AsyncMock()
+    hass.data[DOMAIN] = {"one": {"data": coordinator, "playback": playback}}
+    await async_setup_services(hass)
+    with pytest.raises(HomeAssistantError, match="server down"):
+        await hass.services.async_call(
+            DOMAIN,
+            "watch_episode",
+            {"media_id": "1", "season": 1, "episode": 1},
+            blocking=True,
+        )
+
+
+async def test_service_registration_is_idempotent(hass):
+    await async_setup_services(hass)
+    await async_setup_services(hass)
+    assert hass.services.has_service(DOMAIN, "refresh")
+
+
+async def test_watch_movie_payload(hass, mock_floppy, config_entry):
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    mock_floppy.post(f"{BASE_URL}/api/v1/media/movie/tmdb/603/watch/", status=204)
+    await hass.services.async_call(
+        DOMAIN,
+        "watch_movie",
+        {"media_id": "603", "external_id": "movie-test-1"},
+        blocking=True,
+    )
+    call = _requests(mock_floppy, "POST", "/api/v1/media/movie/tmdb/603/watch/")[-1]
+    assert call[2] == {"external_id": "movie-test-1"}
+
+
+async def test_unwatch_movie_payload(hass, mock_floppy, config_entry):
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    mock_floppy.delete(
+        f"{BASE_URL}/api/v1/media/movie/tmdb/603/watch/",
+        status=204,
+        params={"external_id": "movie-test-1"},
+    )
+    await hass.services.async_call(
+        DOMAIN,
+        "unwatch_movie",
+        {"media_id": "603", "external_id": "movie-test-1"},
+        blocking=True,
+    )
+    calls = _requests(mock_floppy, "DELETE", "/api/v1/media/movie/tmdb/603/watch/")
+    assert calls
+    assert "external_id=movie-test-1" in str(calls[-1][1])
+
+
+async def test_watch_movie_rejects_unsafe_id(hass, mock_floppy, config_entry):
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    with pytest.raises(HomeAssistantError, match="invalid URL path segment"):
+        await hass.services.async_call(
+            DOMAIN,
+            "watch_movie",
+            {"media_id": "../../etc/passwd"},
+            blocking=True,
+        )

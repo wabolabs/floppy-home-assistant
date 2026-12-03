@@ -144,7 +144,8 @@ async def test_reauth_rejects_bad_key(hass, aioclient_mock):
     assert entry.data[CONF_API_KEY] == "old-key"
 
 
-async def test_options_flow_updates_url_and_interval(hass):
+async def test_options_flow_updates_url_and_interval(hass, aioclient_mock):
+    aioclient_mock.get("https://new-floppy.test/api/v1/calendar/", json={"results": []})
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={CONF_URL: BASE_URL, CONF_API_KEY: API_KEY},
@@ -178,3 +179,168 @@ async def test_options_flow_rejects_invalid_url(hass):
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {"base": "invalid_url"}
     assert entry.data[CONF_URL] == BASE_URL
+
+
+async def test_unexpected_connection_exception_is_reported(hass):
+    from unittest.mock import patch
+
+    from custom_components.floppy.config_flow import FloppyFlowHandler
+
+    result = await _start_user_flow(hass)
+    with patch.object(FloppyFlowHandler, "_test_connection", side_effect=RuntimeError("boom")):
+        result = await _submit(hass, result["flow_id"])
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_reauth_for_missing_entry_aborts(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": config_entries.SOURCE_REAUTH, "entry_id": "missing"},
+        data={CONF_URL: BASE_URL, CONF_API_KEY: API_KEY},
+    )
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "reauth_failed"
+
+
+async def test_reauth_server_error_is_reported(hass, aioclient_mock):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_URL: BASE_URL, CONF_API_KEY: "old-key"},
+        unique_id=BASE_URL.lower(),
+    )
+    entry.add_to_hass(hass)
+    aioclient_mock.get(CALENDAR_URL, status=500)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": config_entries.SOURCE_REAUTH, "entry_id": entry.entry_id},
+        data=entry.data,
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_API_KEY: "new-key"}
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_reauth_generic_exception_is_reported(hass):
+    from unittest.mock import patch
+
+    from custom_components.floppy.config_flow import FloppyFlowHandler
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_URL: BASE_URL, CONF_API_KEY: "old-key"},
+        unique_id=BASE_URL.lower(),
+    )
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": config_entries.SOURCE_REAUTH, "entry_id": entry.entry_id},
+        data=entry.data,
+    )
+    with patch.object(FloppyFlowHandler, "_test_connection", side_effect=RuntimeError("boom")):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_API_KEY: "new-key"}
+        )
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_options_flow_updates_api_key(hass, aioclient_mock):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_URL: BASE_URL, CONF_API_KEY: API_KEY},
+        unique_id=BASE_URL.lower(),
+    )
+    entry.add_to_hass(hass)
+    aioclient_mock.get(CALENDAR_URL, json={"results": []})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            CONF_URL: BASE_URL,
+            CONF_API_KEY: "rotated-key",  # pragma: allowlist secret
+            CONF_SCAN_INTERVAL: 30,
+        },
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_API_KEY] == "rotated-key"  # pragma: allowlist secret
+
+
+async def test_options_flow_blank_key_keeps_existing(hass, aioclient_mock):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_URL: BASE_URL, CONF_API_KEY: API_KEY},
+        unique_id=BASE_URL.lower(),
+    )
+    entry.add_to_hass(hass)
+    aioclient_mock.get(CALENDAR_URL, json={"results": []})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_URL: BASE_URL, CONF_API_KEY: "", CONF_SCAN_INTERVAL: 30},
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_API_KEY] == API_KEY
+
+
+async def test_options_flow_rejects_bad_key(hass, aioclient_mock):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_URL: BASE_URL, CONF_API_KEY: API_KEY},
+        unique_id=BASE_URL.lower(),
+    )
+    entry.add_to_hass(hass)
+    aioclient_mock.get(CALENDAR_URL, status=401)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            CONF_URL: BASE_URL,
+            CONF_API_KEY: "bad",  # pragma: allowlist secret
+            CONF_SCAN_INTERVAL: 30,
+        },
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_auth"}
+    assert entry.data[CONF_API_KEY] == API_KEY
+
+
+async def test_options_flow_cannot_connect(hass, aioclient_mock):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_URL: BASE_URL, CONF_API_KEY: API_KEY},
+        unique_id=BASE_URL.lower(),
+    )
+    entry.add_to_hass(hass)
+    aioclient_mock.get(CALENDAR_URL, status=500)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_URL: BASE_URL, CONF_API_KEY: "", CONF_SCAN_INTERVAL: 30},
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_options_flow_generic_connection_error(hass):
+    from unittest.mock import patch
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_URL: BASE_URL, CONF_API_KEY: API_KEY},
+        unique_id=BASE_URL.lower(),
+    )
+    entry.add_to_hass(hass)
+    with patch(
+        "custom_components.floppy.config_flow.async_test_connection",
+        side_effect=RuntimeError("boom"),
+    ):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"],
+            {CONF_URL: BASE_URL, CONF_API_KEY: "", CONF_SCAN_INTERVAL: 30},
+        )
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}

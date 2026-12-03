@@ -36,7 +36,8 @@
         "description": "Opdater server-URL, API-nøgle og hvor tit nye episoder hentes.",
         "data": {
           "url": "Server URL",
-          "scan_interval": "Opdateringsinterval"
+          "scan_interval": "Opdateringsinterval",
+          "api_key": "API-nøgle"
         }
       }
     }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryAuthFailed
@@ -365,3 +365,174 @@ async def test_cache_io_is_sent_to_the_executor(hass, tmp_path):
         assert len(calls) == 2
     finally:
         hass.async_add_executor_job = original
+
+
+async def test_fetch_not_caught_up_paginates(hass, aioclient_mock):
+    coordinator = _coordinator(None)
+    coordinator.hass = hass
+    coordinator.url = BASE_URL
+    coordinator.api_key = API_KEY
+    coordinator._session = None
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/tv/",
+        json={
+            "results": [{"item": {"media_id": "1"}}, {"item": {}}],
+            "pagination": {"next": "next"},
+        },
+        params={"progress": "not_caught_up", "limit": 200, "offset": 0},
+    )
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/tv/",
+        json={
+            "results": [{"item": {"media_id": "2"}}],
+            "pagination": {"next": None},
+        },
+        params={"progress": "not_caught_up", "limit": 200, "offset": 200},
+    )
+    assert await coordinator._fetch_not_caught_up_media_ids() == {"1", "2"}
+
+
+async def test_fetch_history_handles_grouped_entries(hass, aioclient_mock):
+    coordinator = _coordinator(None)
+    coordinator.hass = hass
+    coordinator.url = BASE_URL
+    coordinator.api_key = API_KEY
+    coordinator._session = None
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/history/",
+        json={
+            "results": [
+                {"item": {"media_id": "1"}},
+                {"entries": [{"item": {"media_id": "2"}}, {"item": {}}]},
+            ]
+        },
+    )
+    assert await coordinator._fetch_history_media_ids() == {"1", "2"}
+
+
+async def test_next_episode_fetch_skips_rewatches_and_missing_dates(hass, aioclient_mock):
+    coordinator = _coordinator(None)
+    coordinator.hass = hass
+    coordinator.url = BASE_URL
+    coordinator.api_key = API_KEY
+    coordinator._session = None
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/tv/",
+        json={
+            "results": [
+                {
+                    "item": {"media_id": "1", "title": "Skip"},
+                    "next_episode": {"is_rewatch": True, "air_date": "2026-12-03"},
+                },
+                {
+                    "item": {"media_id": "2", "title": "No date"},
+                    "next_episode": {"season_number": 1, "episode_number": 1},
+                },
+                {
+                    "item": {"media_id": "3", "title": "Keep"},
+                    "next_episode": {
+                        "season_number": 1,
+                        "episode_number": 2,
+                        "air_date": "2026-12-03T23:00:00Z",
+                    },
+                },
+            ]
+        },
+        params={"status": 0, "limit": 200},
+    )
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/tv/",
+        json={"results": []},
+        params={"status": 1, "limit": 200},
+    )
+    events = await coordinator._fetch_next_episode_events()
+    assert len(events) == 1
+    assert events[0]["item"]["title"] == "Keep"
+
+
+async def test_next_episode_fetch_tolerates_server_error(hass, aioclient_mock):
+    coordinator = _coordinator(None)
+    coordinator.hass = hass
+    coordinator.url = BASE_URL
+    coordinator.api_key = API_KEY
+    coordinator._session = None
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/tv/",
+        status=500,
+        params={"status": 0, "limit": 200},
+    )
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/tv/",
+        status=500,
+        params={"status": 1, "limit": 200},
+    )
+    assert await coordinator._fetch_next_episode_events() == []
+
+
+def test_write_cache_oserror_is_logged(tmp_path, caplog):
+    coordinator = _coordinator(None)
+    coordinator._cache_file = str(tmp_path / "missing" / "cache.json")
+    with patch(
+        "custom_components.floppy.coordinator.os.makedirs",
+        side_effect=OSError("denied"),
+    ):
+        coordinator._write_cache({"a": 1})
+    assert "Could not write Floppy cache" in caplog.text
+
+
+async def test_playback_coordinator_progress_failure_falls_back(hass, aioclient_mock):
+    from custom_components.floppy.coordinator import FloppyPlaybackCoordinator
+
+    coordinator = FloppyPlaybackCoordinator(hass, _Entry())
+    coordinator._session = None
+    aioclient_mock.get(f"{BASE_URL}/api/v1/playback/now-playing/", json={"active": False})
+    aioclient_mock.get(f"{BASE_URL}/api/v1/playback/progress/", status=500)
+    data = await coordinator._async_update_data()
+    assert data["progress"] == {"results": []}
+
+
+async def test_playback_coordinator_auth_failure(hass, aioclient_mock):
+    from custom_components.floppy.coordinator import FloppyPlaybackCoordinator
+
+    coordinator = FloppyPlaybackCoordinator(hass, _Entry())
+    coordinator._session = None
+    aioclient_mock.get(f"{BASE_URL}/api/v1/playback/now-playing/", status=401)
+    with pytest.raises(ConfigEntryAuthFailed):
+        await coordinator._async_update_data()
+
+
+async def test_next_episode_fetch_raises_auth_failure(hass, aioclient_mock):
+    coordinator = _coordinator(None)
+    coordinator.hass = hass
+    coordinator.url = BASE_URL
+    coordinator.api_key = API_KEY
+    coordinator._session = None
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/media/tv/",
+        status=401,
+        params={"status": 0, "limit": 200},
+    )
+    with pytest.raises(ConfigEntryAuthFailed):
+        await coordinator._fetch_next_episode_events()
+
+
+def test_build_episodes_projects_movie_identity():
+    coordinator = _coordinator(None)
+    coordinator.url = "http://floppy.example"
+    future = (datetime.now(UTC) + timedelta(days=2)).replace(microsecond=0)
+    episodes = coordinator._build_episodes(
+        [
+            {
+                "item": {
+                    "media_id": "603",
+                    "media_type": "movie",
+                    "source": "tmdb",
+                    "title": "The Matrix",
+                    "release_datetime": future.isoformat(),
+                }
+            }
+        ]
+    )
+    assert episodes[0]["media_type"] == "movie"
+    assert episodes[0]["source"] == "tmdb"
+    assert episodes[0]["uid"] == "floppy:movie:tmdb:603"

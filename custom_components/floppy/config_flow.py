@@ -7,7 +7,7 @@ from typing import Any
 import aiohttp
 import voluptuous as vol
 from homeassistant import config_entries
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import selector
@@ -39,6 +39,25 @@ class CannotConnect(HomeAssistantError):
 
 class InvalidAuth(HomeAssistantError):
     """Raised when the API key is rejected."""
+
+
+async def async_test_connection(hass: HomeAssistant, url: str, api_key: str) -> None:
+    """Validate a Floppy URL and API key against the calendar endpoint."""
+    session = async_get_clientsession(hass)
+    normalized = url.rstrip("/")
+    try:
+        resp = await session.get(
+            normalized + API_CALENDAR,
+            params={"limit": 1},
+            headers={"X-API-Key": api_key},
+            timeout=aiohttp.ClientTimeout(total=10),
+        )
+    except aiohttp.ClientError as exception:
+        raise CannotConnect() from exception
+    if resp.status in (401, 403):
+        raise InvalidAuth() from None
+    if resp.status != 200:
+        raise CannotConnect() from None
 
 
 class FloppyFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
@@ -96,21 +115,7 @@ class FloppyFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def _test_connection(self, url: str, api_key: str) -> None:
         """Validate the URL and API key against the Floppy API."""
-        session = async_get_clientsession(self.hass)
-        normalized = url.rstrip("/")
-        try:
-            resp = await session.get(
-                normalized + API_CALENDAR,
-                params={"limit": 1},
-                headers={"X-API-Key": api_key},
-                timeout=aiohttp.ClientTimeout(total=10),
-            )
-        except aiohttp.ClientError as exception:
-            raise CannotConnect() from exception
-        if resp.status in (401, 403):
-            raise InvalidAuth() from None
-        if resp.status != 200:
-            raise CannotConnect() from None
+        await async_test_connection(self.hass, url, api_key)
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> FlowResult:
         """Start reauthentication after Floppy rejects the API key."""
@@ -180,15 +185,31 @@ class FloppyOptionsFlowHandler(config_entries.OptionsFlow):
             except ValueError:
                 errors["base"] = "invalid_url"
             else:
-                new_data = {**self._entry.data, CONF_URL: normalized}
-                self.hass.config_entries.async_update_entry(
-                    self._entry,
-                    data=new_data,
-                    unique_id=normalized.lower(),
-                )
-                return self.async_create_entry(
-                    title="", data={CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL]}
-                )
+                api_key = (user_input.get(CONF_API_KEY) or "").strip() or self._entry.data[
+                    CONF_API_KEY
+                ]
+                try:
+                    await async_test_connection(self.hass, normalized, api_key)
+                except InvalidAuth:
+                    errors["base"] = "invalid_auth"
+                except CannotConnect:
+                    errors["base"] = "cannot_connect"
+                except Exception:  # noqa: BLE001
+                    errors["base"] = "cannot_connect"
+                else:
+                    new_data = {
+                        **self._entry.data,
+                        CONF_URL: normalized,
+                        CONF_API_KEY: api_key,
+                    }
+                    self.hass.config_entries.async_update_entry(
+                        self._entry,
+                        data=new_data,
+                        unique_id=normalized.lower(),
+                    )
+                    return self.async_create_entry(
+                        title="", data={CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL]}
+                    )
 
         return self.async_show_form(
             step_id="init",
@@ -199,6 +220,11 @@ class FloppyOptionsFlowHandler(config_entries.OptionsFlow):
                     ): selector.TextSelector(
                         selector.TextSelectorConfig(
                             type=selector.TextSelectorType.URL,
+                        ),
+                    ),
+                    vol.Optional(CONF_API_KEY): selector.TextSelector(
+                        selector.TextSelectorConfig(
+                            type=selector.TextSelectorType.PASSWORD,
                         ),
                     ),
                     vol.Optional(

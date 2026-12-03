@@ -17,6 +17,7 @@ _MEDIA_ID = vol.Required("media_id")
 _SOURCE = vol.Optional("source", default="tmdb")
 _SEASON = vol.Required("season")
 _EPISODE = vol.Required("episode")
+_EXTERNAL_ID = vol.Optional("external_id")
 
 _SCHEMAS: dict[str, vol.Schema] = {
     "watch_episode": vol.Schema(
@@ -25,6 +26,8 @@ _SCHEMAS: dict[str, vol.Schema] = {
     "unwatch_episode": vol.Schema(
         {_ENTRY_ID: str, _MEDIA_ID: str, _SOURCE: str, _SEASON: int, _EPISODE: int}
     ),
+    "watch_movie": vol.Schema({_ENTRY_ID: str, _MEDIA_ID: str, _SOURCE: str, _EXTERNAL_ID: str}),
+    "unwatch_movie": vol.Schema({_ENTRY_ID: str, _MEDIA_ID: str, _SOURCE: str, _EXTERNAL_ID: str}),
     "set_progress": vol.Schema(
         {
             _ENTRY_ID: str,
@@ -78,7 +81,18 @@ def _coordinator(hass: HomeAssistant, call: ServiceCall) -> FloppyUpdateCoordina
 async def _call(hass: HomeAssistant, call: ServiceCall, action: str) -> None:
     coordinator = _coordinator(hass, call)
     try:
-        if action in ("watch_episode", "unwatch_episode"):
+        if action in ("watch_movie", "unwatch_movie"):
+            method = (
+                coordinator.async_watch_movie
+                if action == "watch_movie"
+                else coordinator.async_unwatch_movie
+            )
+            await method(
+                str(call.data["media_id"]),
+                str(call.data["source"]),
+                call.data.get("external_id"),
+            )
+        elif action in ("watch_episode", "unwatch_episode"):
             method = (
                 coordinator.async_watch_episode
                 if action == "watch_episode"
@@ -148,6 +162,12 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     async def unwatch_episode(call: ServiceCall) -> None:
         await _call(hass, call, "unwatch_episode")
 
+    async def watch_movie(call: ServiceCall) -> None:
+        await _call(hass, call, "watch_movie")
+
+    async def unwatch_movie(call: ServiceCall) -> None:
+        await _call(hass, call, "unwatch_movie")
+
     async def set_progress(call: ServiceCall) -> None:
         await _call(hass, call, "set_progress")
 
@@ -160,6 +180,8 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     for name, handler in {
         "watch_episode": watch_episode,
         "unwatch_episode": unwatch_episode,
+        "watch_movie": watch_movie,
+        "unwatch_movie": unwatch_movie,
         "set_progress": set_progress,
         "scrobble": scrobble,
         "refresh": refresh,

@@ -50,3 +50,9 @@ class UtilTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_naive_datetime_gets_local_timezone():
+    parsed = parse_datetime("2026-12-02T20:00:00")
+    assert parsed is not None
+    assert parsed.tzinfo is not None

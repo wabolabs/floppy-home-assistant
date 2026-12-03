@@ -2,6 +2,19 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org/).
 
+## 0.5.0
+
+- Add `floppy.watch_movie` and `floppy.unwatch_movie` services, including
+  optional idempotency keys.
+- Handle movie/non-episode entries in the next-media sensor without emitting
+  `SNoneENone`.
+- Allow the options flow to rotate the API key, validating the new key against
+  Floppy before saving.
+- Add a feature-gap inventory in `docs/feature-gaps.md`.
+- Raise the test suite to 105 tests and 100% statement coverage, with a 99%
+  coverage gate.
+- Add Bandit, detect-secrets and zizmor security checks to `make security`.
+
 ## 0.4.0
 
 - Add `examples/floppy-dashboard.yaml`, a separate dashboard covering the

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    html {
+      --primary-text-color: #e8eaed;
+      --secondary-text-color: #a8b0ba;
+      --divider-color: rgba(255, 255, 255, 0.14);
+      --secondary-background-color: #252932;
+      --primary-color: #4da3ff;
+      --card-background-color: #1b1e24;
+      --error-color: #ff6b6b;
+      --warning-color: #ffd54f;
+    }
+    body { margin: 0; padding: 24px; background: #111318; color: #e8eaed; font-family: Roboto, system-ui, sans-serif; }
+    #wrap { max-width: 1180px; margin: 0 auto; }
+    .label { color: #9aa0a6; font-size: 13px; margin: 0 0 12px 4px; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div class="label">Floppy for Home Assistant · browser fixture</div>
+    <floppy-upcoming-card id="card"></floppy-upcoming-card>
+  </div>
+  <script type="module">
+    import "./card.js";
+    const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+    const at = (n, time) => `${day(n)}T${time}:00`;
+    const poster = (color, label) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="300" height="450" fill="${color}"/><text x="150" y="235" text-anchor="middle" fill="white" font-family="Arial" font-size="34" font-weight="700">${label}</text></svg>`
+    )}`;
+    const all = [
+      {media_id:'5842658',title:'Chicago Med',season:12,episode:8,date:day(1),datetime:at(1,'20:00'),image:poster('#244b5a','CHICAGO MED'),synopsis:'The team treats a complicated case.',url:'https://floppy.example/details/tmdb/tv/5842658'},
+      {media_id:'5687251',title:'Survivor',season:51,episode:11,date:day(1),datetime:at(1,'20:00'),image:poster('#6b4b2a','SURVIVOR'),synopsis:'A reward challenge changes the game.',url:'https://floppy.example/details/tmdb/tv/5687251'},
+      {media_id:'2912',title:'Jeopardy!',season:43,episode:57,date:day(2),datetime:at(2,'19:30'),image:poster('#1e3f78','JEOPARDY!'),synopsis:'The Emmy-winning quiz show.',url:'https://floppy.example/details/tmdb/tv/2912'},
+      {media_id:'81723',title:'The Gilded Age',season:4,episode:6,date:day(4),datetime:at(4,'21:00'),image:poster('#4a2f55','THE GILDED AGE'),synopsis:'Old money and new ambitions collide.',url:'https://floppy.example/details/tmdb/tv/81723'}
+    ];
+    const state = (results, source = 'live') => ({state: String(results.length), attributes: {results, source, updated: new Date().toISOString(), connection_status: 'online'}});
+    const card = document.getElementById('card');
+    card.setConfig({type:'custom:floppy-upcoming-card',mode:'all',period:'all',layout:'grouped',columns:3,title:'Upcoming TV',show_filter:true,show_period:true,show_layout:true,show_images:true,show_dates:true,show_date_header:true,max_episodes:12});
+    card.hass = {locale:{language:'en'},states:{
+      'sensor.floppy_upcoming_episodes': state(all),
+      'sensor.floppy_upcoming_in_progress': state([all[0]]),
+      'sensor.floppy_upcoming_not_caught_up': state([all[2], all[3]]),
+      'sensor.floppy_upcoming_unwatched_aired': state([]),
+      'sensor.floppy_upcoming_planning': state([all[1]]),
+      'sensor.floppy_upcoming_paused': state([]),
+      'sensor.floppy_upcoming_completed': state([]),
+      'sensor.floppy_upcoming_dropped': state([])
+    }};
+    card.requestUpdate();
+  </script>
+</body>
+</html>

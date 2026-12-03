@@ -14,3 +14,6 @@ e2e/.card-preview.js
 e2e/playwright-report/
 e2e/test-results/
 e2e/ha/artifacts/
+htmlcov/
+coverage.xml
+.coverage

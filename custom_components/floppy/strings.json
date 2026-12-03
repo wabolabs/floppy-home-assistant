@@ -36,7 +36,8 @@
         "description": "Update the server URL, API key, and how often new episodes are fetched.",
         "data": {
           "url": "Server URL",
-          "scan_interval": "Update interval"
+          "scan_interval": "Update interval",
+          "api_key": "API key"
         }
       }
     }

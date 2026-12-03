@@ -131,6 +131,36 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             f"{int(season)}/episodes/{int(episode)}/watch/",
         )
 
+    async def async_watch_movie(
+        self,
+        media_id: str,
+        source: str = "tmdb",
+        external_id: str | None = None,
+    ) -> None:
+        """Mark a movie watched."""
+        body = {"external_id": external_id} if external_id else None
+        await self._request(
+            "POST",
+            f"/api/v1/media/movie/{quote_path_segment(source)}/"
+            f"{quote_path_segment(media_id)}/watch/",
+            body=body,
+        )
+
+    async def async_unwatch_movie(
+        self,
+        media_id: str,
+        source: str = "tmdb",
+        external_id: str | None = None,
+    ) -> None:
+        """Remove the most recent movie play, or a specific external id."""
+        params = {"external_id": external_id} if external_id else None
+        await self._request(
+            "DELETE",
+            f"/api/v1/media/movie/{quote_path_segment(source)}/"
+            f"{quote_path_segment(media_id)}/watch/",
+            params=params,
+        )
+
     async def async_set_progress(
         self,
         media_type: str,
@@ -336,6 +366,8 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 {
                     "media_id": media_id,
                     "uid": uid,
+                    "media_type": item.get("media_type") or "tv",
+                    "source": item.get("source") or "tmdb",
                     "title": title,
                     "season": season,
                     "episode": episode,

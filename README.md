@@ -109,6 +109,8 @@ See [docs/entities.md](docs/entities.md) for attributes.
 |---|---|
 | `floppy.watch_episode` | Mark an episode watched |
 | `floppy.unwatch_episode` | Remove an episode play |
+| `floppy.watch_movie` | Mark a movie watched |
+| `floppy.unwatch_movie` | Remove a movie play |
 | `floppy.set_progress` | Save a resume position |
 | `floppy.scrobble` | Send start/pause/stop playback |
 | `floppy.refresh` | Refresh calendar, library and playback data |
@@ -135,6 +137,7 @@ For a poster-rich view, use the bundled card or an Upcoming Media Card pointed a
 - [Dashboard examples and the separate Floppy test dashboard](docs/dashboard.md)
 - [Development, tests and releases](docs/development.md)
 - [Test on a real Home Assistant instance](docs/local-testing.md)
+- [Feature gaps and roadmap](docs/feature-gaps.md)
 - [Marketplace publication checklist](docs/marketplace.md)
 
 ## Known limitations
@@ -143,8 +146,10 @@ For a poster-rich view, use the bundled card or an Upcoming Media Card pointed a
   The card stays upcoming-only and supplements the calendar with each show’s
   `next_episode`; the native calendar also keeps past months so it can mirror
   Floppy’s calendar page. The upstream metadata remains the limit.
-- Movies, music, podcasts, books and games are not yet exposed as first-class
-  entities; the current UI focus is TV/calendar.
+- Movies support calendar/history entries, progress, scrobbles and
+  watch/unwatch, but there is no dedicated movie sensor or card yet. Music,
+  podcasts, books and games are only surfaced through the calendar/history
+  feeds. See [docs/feature-gaps.md](docs/feature-gaps.md).
 - The integration has not yet had a public Marketplace release.
 
 ## Attribution

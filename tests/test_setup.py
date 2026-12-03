@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, patch
 
 from homeassistant.components.calendar import CalendarEntity
 from homeassistant.const import STATE_IDLE, STATE_PLAYING
@@ -193,3 +194,34 @@ async def test_calendar_keeps_past_events_for_month_navigation(hass, aioclient_m
     assert len(events) == 1
     assert events[0].summary == "Jeopardy! · S43E57"
     assert entity.event is None
+
+
+async def test_serve_card_missing_file_logs_and_returns(hass, caplog):
+    import custom_components.floppy as floppy
+
+    floppy._CARD_SERVED = False
+    with patch("custom_components.floppy.os.path.isfile", return_value=False):
+        await floppy.async_serve_card(hass)
+    assert "Bundled Floppy card is missing" in caplog.text
+
+    floppy._CARD_SERVED = True
+    with patch("custom_components.floppy.os.path.isfile") as isfile:
+        await floppy.async_serve_card(hass)
+    isfile.assert_not_called()
+    floppy._CARD_SERVED = False
+
+
+async def test_reload_entry_calls_config_entry_reload(hass, mock_floppy, config_entry):
+    from custom_components.floppy import async_reload_entry
+
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    with patch.object(hass.config_entries, "async_reload", new_callable=AsyncMock) as reload:
+        await async_reload_entry(hass, config_entry)
+    reload.assert_awaited_once_with(config_entry.entry_id)
+
+
+async def test_coordinator_base_url(hass, mock_floppy, config_entry):
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert config_entry.runtime_data.base_url == BASE_URL

@@ -192,3 +192,54 @@ refresh:
       name: Config entry
       selector:
         text:
+
+watch_movie:
+  name: Watch movie
+  description: Mark a Floppy movie as watched.
+  fields:
+    entry_id:
+      name: Config entry
+      description: Target a specific Floppy entry when more than one is configured.
+      selector:
+        text:
+    media_id:
+      name: Media ID
+      description: TMDb movie ID (or the ID for the selected source).
+      required: true
+      selector:
+        text:
+    source:
+      name: Source
+      description: Metadata source, usually tmdb.
+      default: tmdb
+      selector:
+        text:
+    external_id:
+      name: External ID
+      description: Optional idempotency key so a replay does not add a second play.
+      selector:
+        text:
+
+unwatch_movie:
+  name: Unwatch movie
+  description: Remove the most recent Floppy play for a movie.
+  fields:
+    entry_id:
+      name: Config entry
+      selector:
+        text:
+    media_id:
+      name: Media ID
+      required: true
+      selector:
+        text:
+    source:
+      name: Source
+      default: tmdb
+      selector:
+        text:
+    external_id:
+      name: External ID
+      description: Remove the play with this idempotency key instead of the latest play.
+      selector:
+        text:

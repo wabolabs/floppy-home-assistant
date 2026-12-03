@@ -138,9 +138,10 @@ class FloppyNextEpisodeSensor(CoordinatorEntity[FloppyUpdateCoordinator], Sensor
         all_results = data.get("results", {}).get("all", {}).get("results", [])
         if not all_results:
             return None
-        return (
-            f"{all_results[0]['title']} - S{all_results[0]['season']}E{all_results[0]['episode']}"
-        )
+        first = all_results[0]
+        if first.get("season") is None or first.get("episode") is None:
+            return first.get("title")
+        return f"{first['title']} - S{first['season']}E{first['episode']}"
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

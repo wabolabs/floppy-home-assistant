@@ -10,8 +10,9 @@ All notable changes follow [Semantic Versioning](https://semver.org/).
   `SNoneENone`.
 - Allow the options flow to rotate the API key, validating the new key against
   Floppy before saving.
+- Paginate Floppy history instead of stopping at the first 200 plays.
 - Add a feature-gap inventory in `docs/feature-gaps.md`.
-- Raise the test suite to 105 tests and 100% statement coverage, with a 99%
+- Raise the test suite to 107 tests and 100% statement coverage, with a 99%
   coverage gate.
 - Add Bandit, detect-secrets and zizmor security checks to `make security`.
 

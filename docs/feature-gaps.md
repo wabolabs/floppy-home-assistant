@@ -11,11 +11,11 @@ I would tackle the remaining gaps.
 | TV | Upcoming sensors by status, next episode, calendar events, episode watch/unwatch |
 | Movies | Calendar/history entries, movie progress, scrobble, movie watch/unwatch |
 | Playback | Continue watching, now playing media player, resume positions |
-| History | Up to 200 recent Floppy plays, exposed to the history sensor and dashboard |
+| History | Paginated Floppy plays (200 per page, up to 10 pages), exposed to the history sensor and dashboard |
 | Services | Episode and movie watch/unwatch, set progress, scrobble, refresh |
 | Config | Config flow, reauthentication, URL/API-key rotation in options, multi-entry services |
 | Reliability | Last-good cache, auth-failure propagation, executor file I/O, recorder-safe attributes |
-| Tests | 100% statement coverage, security scans and bundled-card browser tests |
+| Tests | 107 tests, 100% statement coverage, security scans and bundled-card browser tests |
 
 ## Gaps, in priority order
 
@@ -27,9 +27,9 @@ I would tackle the remaining gaps.
    and history APIs, so they can appear as calendar events, but there are no
    status sensors, progress services or card layouts. This needs a generic
    media-type projection rather than more episode-shaped code.
-3. **Full history pagination.** The history sensor asks for 200 entries enough
-   for the current account, but a large account will truncate. Add cursor
-   pagination and a compact history projection before increasing the limit.
+3. **History UI for large libraries.** Pagination is in place, but the
+   dashboard renders only the latest 50 entries. Add a filterable history view
+   or a custom card before a very large account becomes hard to browse.
 4. **Library/status sensors.** There are upcoming sensors, but no sensors for
    library size, in-progress count, paused count or recently added titles.
 5. **Options flow validation for every field.** URL and API key are validated;

@@ -536,3 +536,36 @@ def test_build_episodes_projects_movie_identity():
     assert episodes[0]["media_type"] == "movie"
     assert episodes[0]["source"] == "tmdb"
     assert episodes[0]["uid"] == "floppy:movie:tmdb:603"
+
+
+async def test_fetch_history_paginates(hass, aioclient_mock):
+    coordinator = _coordinator(None)
+    coordinator.hass = hass
+    coordinator.url = BASE_URL
+    coordinator.api_key = API_KEY
+    coordinator._session = None
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/history/",
+        json={
+            "results": [{"item": {"media_id": "1"}}],
+            "pagination": {"next": "page-2"},
+        },
+        params={"limit": 200, "offset": 0, "flat": 1},
+    )
+    aioclient_mock.get(
+        f"{BASE_URL}/api/v1/history/",
+        json={
+            "results": [{"item": {"media_id": "2"}}],
+            "pagination": {"next": None},
+        },
+        params={"limit": 200, "offset": 200, "flat": 1},
+    )
+    history = await coordinator._fetch_history()
+    assert [row["item"]["media_id"] for row in history["results"]] == ["1", "2"]
+
+
+async def test_fetch_history_media_ids_logs_failure(caplog):
+    coordinator = _coordinator(None)
+    coordinator._fetch_history = AsyncMock(side_effect=RuntimeError("boom"))
+    assert await coordinator._fetch_history_media_ids() == set()
+    assert "Could not fetch watch history" in caplog.text

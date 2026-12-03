@@ -25,6 +25,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     HISTORY_LIMIT,
+    HISTORY_MAX_PAGES,
     LOGGER,
     MODE_ALL,
     MODE_NOT_CAUGHT_UP,
@@ -257,12 +258,27 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             offset += _PAGE_LIMIT
         return ids
 
-    async def _fetch_history_media_ids(self) -> set[str]:
+    async def _fetch_history(self) -> dict[str, Any]:
+        """Fetch all available history pages."""
+        results: list[dict[str, Any]] = []
+        offset = 0
+        for _page in range(HISTORY_MAX_PAGES):
+            page = await self._get(
+                "/api/v1/history/",
+                {"limit": HISTORY_LIMIT, "offset": offset, "flat": 1},
+            )
+            results.extend(page.get("results") or [])
+            if (page.get("pagination") or {}).get("next") is None:
+                break
+            offset += HISTORY_LIMIT
+        return {"results": results}
+
+    async def _fetch_history_media_ids(self, history: dict[str, Any] | None = None) -> set[str]:
         """Return the media_ids of recently watched episodes."""
         ids: set[str] = set()
-        # Get recent history (last 7 days, limit 500)
         try:
-            history = await self._get("/api/v1/history/", {"limit": 500, "flat": 1})
+            if history is None:
+                history = await self._fetch_history()
             for entry in history.get("results", []):
                 if "entries" in entry:
                     entries = entry.get("entries") or []
@@ -433,9 +449,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             calendar_result = await self._get(API_CALENDAR, {"limit": 200})
             next_events = await self._fetch_next_episode_events()
             try:
-                history_result = await self._get(
-                    "/api/v1/history/", {"limit": HISTORY_LIMIT, "flat": 1}
-                )
+                history_result = await self._fetch_history()
             except Exception:  # noqa: BLE001
                 history_result = {}
             source_events = [*next_events, *(calendar_result.get("results", []))]
@@ -450,7 +464,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             }
             status_tasks[MODE_NOT_CAUGHT_UP] = self._fetch_not_caught_up_media_ids()
             # Fetch watched history
-            status_tasks["unwatched_aired"] = self._fetch_history_media_ids()
+            status_tasks["unwatched_aired"] = self._fetch_history_media_ids(history_result)
             results = await asyncio.gather(*status_tasks.values(), return_exceptions=True)
             for mode, result in zip(status_tasks, results, strict=False):
                 if isinstance(result, Exception):

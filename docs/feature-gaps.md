@@ -39,12 +39,12 @@ I would tackle the remaining gaps.
    card JS but does not add it as a Lovelace resource. Home Assistant custom
    integrations cannot safely mutate the dashboard storage; the installer must
    add the resource, as documented.
-8. **Translations.** English and Danish exist. A public release should add at
+7. **Translations.** English and Danish exist. A public release should add at
    least the config-flow strings for the languages the household actually uses.
-9. **Push updates.** The integration polls Floppy. Webhooks would reduce
+8. **Push updates.** The integration polls Floppy. Webhooks would reduce
     latency for now-playing and calendar changes, but need a stable Floppy
     webhook contract and an authenticated callback.
-10. **Real-HA browser e2e in CI.** The bundled card runs Playwright tests on
+9. **Real-HA browser e2e in CI.** The bundled card runs Playwright tests on
     Forgejo. A full Home Assistant + config-entry + dashboard browser test is
     still a local harness; wiring it into CI needs a Docker-capable runner and
     a stable onboarding fixture.

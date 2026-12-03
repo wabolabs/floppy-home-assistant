@@ -27,7 +27,7 @@ the same `hacs.json`, integration layout and HACS action as the old catalog.
 | Brand images | Complete (icon, logo, dark logo, @2x) |
 | Description/topics/issues | Complete |
 | Full release | `v0.8.0` published |
-| HACS action | Running against the public repository |
+| HACS action | Passing against the public repository |
 | hassfest | Passing |
 | Integration tests | 116 passing, 100% statement coverage |
 | English translations | Complete (`translations/en.json`) |

@@ -187,6 +187,27 @@ def mock_floppy(aioclient_mock):
         },
         params={"limit": 200, "offset": 0},
     )
+    for media_type in ("book", "game", "music", "podcast", "comic", "manga", "anime", "boardgame"):
+        aioclient_mock.get(
+            f"{base}/api/v1/media/{media_type}/",
+            json={"results": [], "pagination": {"next": None}},
+            params={"limit": 200, "offset": 0},
+        )
+    for media_type in (
+        "book",
+        "game",
+        "music",
+        "podcast",
+        "comic",
+        "manga",
+        "anime",
+        "boardgame",
+    ):
+        aioclient_mock.get(
+            f"{base}/api/v1/media/{media_type}/",
+            json={"results": [], "pagination": {"next": None}},
+            params={"limit": 200, "offset": 0},
+        )
     aioclient_mock.get(
         f"{base}/api/v1/history/",
         json=history_payload(),

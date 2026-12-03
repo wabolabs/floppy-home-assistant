@@ -10,7 +10,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, MODE_LABELS, MODES, STATUS_LABELS
+from .const import DOMAIN, LIBRARY_TYPES, MODE_LABELS, MODES, STATUS_LABELS
 from .coordinator import (
     FloppyConfigEntry,
     FloppyPlaybackCoordinator,
@@ -30,8 +30,10 @@ async def async_setup_entry(
         [FloppyUpcomingSensor(coordinator, mode) for mode in MODES]
         + [
             FloppyNextEpisodeSensor(coordinator),
-            FloppyLibrarySensor(coordinator, "tv", "TV library", "mdi:television-classic"),
-            FloppyLibrarySensor(coordinator, "movie", "Movie library", "mdi:movie-open-outline"),
+            *[
+                FloppyLibrarySensor(coordinator, media_type, name, icon)
+                for media_type, (name, icon) in LIBRARY_TYPES.items()
+            ],
             FloppyContinueWatchingSensor(playback),
             FloppyRecentHistorySensor(coordinator),
         ]

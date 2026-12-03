@@ -630,4 +630,7 @@ async def test_fetch_collections_tolerates_one_library_error(hass, aioclient_moc
         json={"results": [], "pagination": {"next": None}},
         params={"limit": 200, "offset": 0},
     )
-    assert await coordinator._fetch_collections() == {"tv": [], "movie": []}
+    collections = await coordinator._fetch_collections()
+    assert collections["tv"] == []
+    assert collections["movie"] == []
+    assert collections["book"] == []

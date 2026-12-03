@@ -56,6 +56,14 @@ views:
         entities:
           - entity: sensor.floppy_tv_library
           - entity: sensor.floppy_movie_library
+          - entity: sensor.floppy_book_library
+          - entity: sensor.floppy_game_library
+          - entity: sensor.floppy_music_library
+          - entity: sensor.floppy_podcast_library
+          - entity: sensor.floppy_comic_library
+          - entity: sensor.floppy_manga_library
+          - entity: sensor.floppy_anime_library
+          - entity: sensor.floppy_boardgame_library
       - type: entities
         title: Playback and history
         entities:

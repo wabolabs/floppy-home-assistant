@@ -69,7 +69,20 @@ STATUS_LABELS = {
     4: "dropped",
 }
 
-COLLECTION_TYPES = ("tv", "movie")
+LIBRARY_TYPES = {
+    "tv": ("TV library", "mdi:television-classic"),
+    "movie": ("Movie library", "mdi:movie-open-outline"),
+    "book": ("Book library", "mdi:book-open-page-variant"),
+    "game": ("Game library", "mdi:gamepad-variant"),
+    "music": ("Music library", "mdi:music"),
+    "podcast": ("Podcast library", "mdi:podcast"),
+    "comic": ("Comic library", "mdi:book-open-variant"),
+    "manga": ("Manga library", "mdi:book-open-page-variant"),
+    "anime": ("Anime library", "mdi:television-classic"),
+    "boardgame": ("Board game library", "mdi:chess-knight"),
+}
+
+COLLECTION_TYPES = tuple(LIBRARY_TYPES)
 
 API_CALENDAR = "/api/v1/calendar/"
 API_MEDIA_TV = "/api/v1/media/tv/"

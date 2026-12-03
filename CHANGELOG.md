@@ -4,7 +4,8 @@ All notable changes follow [Semantic Versioning](https://semver.org/).
 
 ## 0.6.0
 
-- Add TV and movie library sensors with status breakdowns and compact results.
+- Add library sensors for TV, movies, books, games, music, podcasts, comics,
+  manga, anime and board games, with status breakdowns and compact results.
 - Add library cards to the example dashboard.
 
 ## 0.5.0

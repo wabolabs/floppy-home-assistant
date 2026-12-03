@@ -95,6 +95,7 @@ in [docs/dashboard.md](docs/dashboard.md).
 | `sensor.floppy_next_episode` | Next episode |
 | `sensor.floppy_tv_library` | TV library count with status breakdown |
 | `sensor.floppy_movie_library` | Movie library count with status breakdown |
+| `sensor.floppy_<type>_library` | Book, game, music, podcast, comic, manga, anime and board-game libraries |
 | `sensor.floppy_continue_watching` | Resume positions |
 | `sensor.floppy_recent_history` | Recent plays |
 | `media_player.floppy_now_playing` | Read-only now playing state |

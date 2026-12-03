@@ -42,10 +42,16 @@ Attributes:
 
 ## Library
 
-`sensor.floppy_tv_library` and `sensor.floppy_movie_library` count the tracked
-items of each type. Their `by_status` attribute counts planning, in-progress,
-paused, completed and dropped items; `results` contains compact title, status,
-progress, image and Floppy URL entries.
+Each library type has a sensor: `sensor.floppy_tv_library`,
+`sensor.floppy_movie_library`, `sensor.floppy_book_library`,
+`sensor.floppy_game_library`, `sensor.floppy_music_library`,
+`sensor.floppy_podcast_library`, `sensor.floppy_comic_library`,
+`sensor.floppy_manga_library`, `sensor.floppy_anime_library` and
+`sensor.floppy_boardgame_library`.
+
+Their state is the tracked count. The `by_status` attribute counts planning,
+in-progress, paused, completed and dropped items; `results` contains compact
+title, status, progress, image and Floppy URL entries.
 
 ## Next episode
 

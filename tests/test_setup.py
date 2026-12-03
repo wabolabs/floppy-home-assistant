@@ -26,6 +26,7 @@ async def test_setup_creates_entities_and_states(hass, mock_floppy, config_entry
     assert hass.states.get("sensor.floppy_recent_history") is not None
     assert hass.states.get("sensor.floppy_tv_library") is not None
     assert hass.states.get("sensor.floppy_movie_library") is not None
+    assert hass.states.get("sensor.floppy_book_library") is not None
     assert hass.states.get("media_player.floppy_now_playing") is not None
 
     upcoming = hass.states.get("sensor.floppy_upcoming_episodes")

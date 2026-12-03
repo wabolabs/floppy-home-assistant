@@ -22,10 +22,10 @@ I would tackle the remaining gaps.
 1. **Movie card and next-movie sensor.** The movie library sensor exists, but
    there is no movie-specific card or next-movie projection. A movie view would
    make the movie path as usable as TV.
-2. **Books, games, music and podcasts.** Floppy returns them from the calendar
-   and history APIs, so they can appear as calendar events, but there are no
-   status sensors, progress services or card layouts. This needs a generic
-   media-type projection rather than more episode-shaped code.
+2. **Books, games, music and podcasts.** Library sensors and calendar/history
+   entries exist, but there are no progress services or card layouts for these
+   types. This needs a generic media-type write layer rather than more
+   episode-shaped code.
 3. **History UI for large libraries.** Pagination is in place, but the
    dashboard renders only the latest 50 entries. Add a filterable history view
    or a custom card before a very large account becomes hard to browse.

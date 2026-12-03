@@ -6,6 +6,8 @@ All notable changes follow [Semantic Versioning](https://semver.org/).
 
 - Add `examples/floppy-dashboard.yaml`, a separate dashboard covering the
   card, calendar, sensors, history, now playing and write services.
+- Fetch up to 200 Floppy history entries instead of 20 so the history sensor
+  and dashboard can show older plays.
 
 - Register the native calendar platform, which was missing its
   `async_setup_entry` and therefore never created `calendar.floppy_calendar`.

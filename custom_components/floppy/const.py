@@ -15,6 +15,7 @@ CONF_SCAN_INTERVAL = "scan_interval"
 DEFAULT_SCAN_INTERVAL = 30
 MIN_SCAN_INTERVAL = 5
 MAX_SCAN_INTERVAL = 1440
+HISTORY_LIMIT = 200
 
 URL_CARD = "/floppy/static/floppy-upcoming-card.js"
 

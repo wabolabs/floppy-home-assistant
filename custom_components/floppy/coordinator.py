@@ -24,6 +24,7 @@ from .const import (
     CONF_URL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    HISTORY_LIMIT,
     LOGGER,
     MODE_ALL,
     MODE_NOT_CAUGHT_UP,
@@ -310,9 +311,10 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             if event_dt is None:
                 continue
+            local_dt = event_dt.astimezone(now.tzinfo)
             all_day = is_all_day(event_dt)
             if not include_past:
-                if all_day and event_dt.date() < now.date():
+                if all_day and local_dt.date() < now.date():
                     continue
                 if not all_day and event_dt < now:
                     continue
@@ -338,7 +340,7 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "season": season,
                     "episode": episode,
                     "datetime": event_dt.isoformat(timespec="seconds"),
-                    "date": event_dt.date().isoformat(),
+                    "date": local_dt.date().isoformat(),
                     "all_day": all_day,
                     "image": item.get("image") or "",
                     "synopsis": item.get("synopsis") or "",
@@ -399,7 +401,9 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             calendar_result = await self._get(API_CALENDAR, {"limit": 200})
             next_events = await self._fetch_next_episode_events()
             try:
-                history_result = await self._get("/api/v1/history/", {"limit": 20, "flat": 1})
+                history_result = await self._get(
+                    "/api/v1/history/", {"limit": HISTORY_LIMIT, "flat": 1}
+                )
             except Exception:  # noqa: BLE001
                 history_result = {}
             source_events = [*next_events, *(calendar_result.get("results", []))]

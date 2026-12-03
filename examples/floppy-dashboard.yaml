@@ -81,6 +81,26 @@ views:
 
           [Open in Floppy]({{ state_attr('sensor.floppy_next_episode', 'url') or 'https://floppy.example.com/calendar' }})
 
+  - title: History
+    path: history
+    icon: mdi:history
+    cards:
+      - type: markdown
+        title: Recent plays
+        content: |
+          {% set rows = state_attr('sensor.floppy_recent_history', 'results') or [] %}
+          Showing {{ rows|length }} plays from Floppy history.
+
+          {% for row in rows[:50] %}
+          - **{{ (row.show.title if row.show else row.item.title) }}** — {{ row.display_title or row.title }}{% if row.episode_code %} · {{ row.episode_code }}{% endif %}{% if row.played_at_local %} · {{ row.played_at_local[:10] }}{% endif %}
+          {% endfor %}
+      - type: history-graph
+        title: History sensor activity
+        hours_to_show: 168
+        entities:
+          - entity: sensor.floppy_recent_history
+          - entity: sensor.floppy_continue_watching
+
   - title: Card lab
     path: card-lab
     icon: mdi:palette-swatch

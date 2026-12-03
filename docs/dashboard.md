@@ -77,6 +77,7 @@ integration without changing an existing dashboard. It has four views:
 
 - **Upcoming** — bundled card plus the native Floppy calendar
 - **Sensors** — every Floppy sensor, history graph and now-playing card
+- **History** — the latest 50 plays from Floppy's history feed
 - **Card lab** — grouped, flat-list and by-series layouts with different modes
 - **Actions** — refresh plus confirmation-gated watch, unwatch, progress and
   scrobble service calls

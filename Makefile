@@ -20,4 +20,4 @@ coverage:
 security:
 	bandit -q -r custom_components/floppy scripts -ll
 	git ls-files | grep -vE '\.(png|jpg|jpeg|gif|ico)$$' | xargs detect-secrets-hook --baseline .secrets.baseline
-	zizmor .github/workflows
+	zizmor --offline .github/workflows

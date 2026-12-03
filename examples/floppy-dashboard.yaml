@@ -58,6 +58,17 @@ views:
           - entity: sensor.floppy_continue_watching
           - entity: sensor.floppy_recent_history
           - entity: media_player.floppy_now_playing
+      - type: markdown
+        title: Continue watching
+        content: |
+          {% set rows = state_attr('sensor.floppy_continue_watching', 'results') or [] %}
+          {% if rows %}
+          {% for row in rows %}
+          - **{{ row.series_title or row.title }}** — S{{ row.season_number }}E{{ row.episode_number }} · {{ ((row.position_seconds or 0) / 60) | round(0) | int }} min in
+          {% endfor %}
+          {% else %}
+          Nothing in progress.
+          {% endif %}
       - type: history-graph
         title: Floppy activity
         hours_to_show: 72

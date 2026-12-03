@@ -21,13 +21,13 @@ the same `hacs.json`, integration layout and HACS action as the old catalog.
 
 | Requirement | Status |
 |---|---|
-| Public repository | Pending — currently private |
+| Public repository | Complete — public since 2026-12-03 |
 | `hacs.json` | Complete |
 | Manifest + categories | Complete |
 | Brand images | Complete (icon, logo, dark logo, @2x) |
 | Description/topics/issues | Complete |
 | Full release | `v0.8.0` published |
-| HACS action | Configured; skipped while private, must pass after publication |
+| HACS action | Running against the public repository |
 | hassfest | Passing |
 | Integration tests | 116 passing, 100% statement coverage |
 | English translations | Complete (`translations/en.json`) |

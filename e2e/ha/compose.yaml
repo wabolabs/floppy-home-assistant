@@ -43,9 +43,9 @@ services:
     environment:
       HA_URL: http://ha:8123
       MOCK_URL: http://mock:8787
-      FLOPPY_API_KEY: e2e-api-key
+      FLOPPY_API_KEY: e2e-api-key  # pragma: allowlist secret
       HA_USERNAME: e2e
-      HA_PASSWORD: floppy-e2e-password
+      HA_PASSWORD: floppy-e2e-password  # pragma: allowlist secret
       HA_TOKEN_FILE: /work/.ha-token
       HA_STORAGE_STATE: /work/.ha-storage.json
     command: ["sh", "-c", "node onboard.mjs && npx playwright test"]

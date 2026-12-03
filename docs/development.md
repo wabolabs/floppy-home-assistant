@@ -43,7 +43,7 @@ the GitHub workflows. The same checks run in CI.
 
 ## Browser tests
 
-The bundled card has four Playwright tests:
+The bundled card has six Playwright tests:
 
 ```bash
 cd e2e
@@ -51,7 +51,22 @@ npm ci
 npx playwright test
 ```
 
-They render the real card in Chromium against sample entity states.
+They render the real card, library card and history card in Chromium against
+sample entity states.
+
+The real Home Assistant stack has five additional Playwright tests:
+
+```bash
+docker compose -p floppy-ha-e2e -f e2e/ha/compose.yaml up \
+  --build --abort-on-container-exit --exit-code-from e2e
+docker compose -p floppy-ha-e2e -f e2e/ha/compose.yaml down -v
+```
+
+It starts Home Assistant, a mock Floppy API, completes onboarding, installs the
+config entry, then tests the dashboard, library/history cards, config entry,
+calendar API and a write service. The same stack is available through the
+manual **Browser e2e** GitHub workflow. It is not on every Forgejo push because
+the rootless Docker runner cannot reliably create the compose network.
 
 ## Continuous integration
 

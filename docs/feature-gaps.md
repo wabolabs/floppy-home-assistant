@@ -15,7 +15,7 @@ I would tackle the remaining gaps.
 | Services | Episode and movie watch/unwatch, video and podcast progress, scrobble, refresh |
 | Config | Config flow, reauthentication, URL/API-key rotation in options, multi-entry services |
 | Reliability | Last-good cache, auth-failure propagation, executor file I/O, recorder-safe attributes |
-| Tests | 111 tests, 100% statement coverage, security scans and bundled-card browser tests |
+| Tests | 113 tests, 100% statement coverage, security scans, bundled-card browser tests and a local/manual real-HA browser stack |
 
 ## Gaps, in priority order
 
@@ -43,12 +43,14 @@ I would tackle the remaining gaps.
 8. **Push updates.** The integration polls Floppy. Webhooks would reduce
     latency for now-playing and calendar changes, but need a stable Floppy
     webhook contract and an authenticated callback.
-9. **Real-HA browser e2e in CI.** The bundled card runs Playwright tests on
-    Forgejo. A full Home Assistant + config-entry + dashboard browser test is
-    still a local harness; wiring it into CI needs a Docker-capable runner and
-    a stable onboarding fixture.
+
 
 ## Not gaps
+
+- Real-HA browser e2e: the five-test Docker stack passes locally and through
+  the manual `Browser e2e` GitHub workflow. It is not on every Forgejo push
+  because the rootless Docker daemon cannot reliably create the compose network
+  on that runner; the bundled-card suite remains on Forgejo.
 
 - No YAML setup: Floppy is config-entry only, which is the supported custom
   integration path.

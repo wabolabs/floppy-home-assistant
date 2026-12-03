@@ -8,6 +8,8 @@ All notable changes follow [Semantic Versioning](https://semver.org/).
 - Add generic library and filterable history cards to the bundled frontend.
 - Add library, movie and history views to the example dashboard.
 - Document the short scan-interval warning.
+- Add library, history and movie cards, plus a real Home Assistant Playwright
+  stack and manual browser e2e workflow.
 
 ## 0.7.0
 

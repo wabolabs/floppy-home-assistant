@@ -35,14 +35,12 @@ the same `hacs.json`, integration layout and HACS action as the old catalog.
 
 ## Before submitting
 
-1. Make the repository public.
-2. Run the HACS action with no `ignore` and confirm it passes.
-3. Run hassfest and confirm it passes.
-4. Confirm the latest full GitHub release tag matches `manifest.json`
-   (`v0.8.0` is already published).
-5. Open a pull request to the `hacs/default` repository's `integration` list,
+The repository is public, `v0.8.0` is published, and the HACS action and
+hassfest both pass. The remaining step is the catalog pull request:
+
+1. Open a pull request to the `hacs/default` repository's `integration` list,
    inserting `wabolabs/floppy-home-assistant` alphabetically.
-6. Fill in the catalog PR template with links to the passing HACS action run,
+2. Fill in the catalog PR template with links to the passing HACS action run,
    the passing hassfest run and the latest release.
 
 Catalog review can take months. While the catalog PR is pending, users can add

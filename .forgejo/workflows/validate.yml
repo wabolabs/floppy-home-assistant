@@ -24,7 +24,9 @@ jobs:
         run: PATH="$PWD/.venv/bin:$PATH" make security
 
   card-e2e:
+    needs: test
     runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -32,9 +34,6 @@ jobs:
       - name: Install card test dependencies
         working-directory: e2e
         run: npm ci
-      - name: Install Chromium
-        working-directory: e2e
-        run: npx playwright install --with-deps chromium
       - name: Card browser tests
         working-directory: e2e
         run: npx playwright test

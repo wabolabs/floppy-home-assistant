@@ -116,6 +116,7 @@ See [docs/entities.md](docs/entities.md) for attributes.
 | `floppy.watch_movie` | Mark a movie watched |
 | `floppy.unwatch_movie` | Remove a movie play |
 | `floppy.set_progress` | Save a resume position |
+| `floppy.set_podcast_progress` | Save a podcast episode resume position |
 | `floppy.scrobble` | Send start/pause/stop playback |
 | `floppy.refresh` | Refresh calendar, library and playback data |
 

@@ -45,17 +45,31 @@ views:
         entities:
           - entity: sensor.floppy_next_movie
           - entity: sensor.floppy_movie_library
-      - type: markdown
+      - type: custom:floppy-library-card
+        entity: sensor.floppy_movie_library
         title: Tracked movies
-        content: |
-          {% set rows = state_attr('sensor.floppy_movie_library', 'results') or [] %}
-          {% if rows %}
-          {% for row in rows %}
-          - **{{ row.title }}** — {{ row.status }}{% if row.progress %} · {{ row.progress }}%{% endif %}
-          {% endfor %}
-          {% else %}
-          No movies tracked yet.
-          {% endif %}
+        layout: grid
+
+  - title: Libraries
+    path: libraries
+    icon: mdi:bookshelf
+    cards:
+      - type: custom:floppy-library-card
+        entity: sensor.floppy_book_library
+        title: Books
+        layout: list
+      - type: custom:floppy-library-card
+        entity: sensor.floppy_game_library
+        title: Games
+        layout: list
+      - type: custom:floppy-library-card
+        entity: sensor.floppy_music_library
+        title: Music
+        layout: list
+      - type: custom:floppy-library-card
+        entity: sensor.floppy_podcast_library
+        title: Podcasts
+        layout: list
 
   - title: Sensors
     path: sensors
@@ -130,15 +144,10 @@ views:
     path: history
     icon: mdi:history
     cards:
-      - type: markdown
+      - type: custom:floppy-history-card
+        entity: sensor.floppy_recent_history
         title: Recent plays
-        content: |
-          {% set rows = state_attr('sensor.floppy_recent_history', 'results') or [] %}
-          Showing {{ rows|length }} plays from Floppy history.
-
-          {% for row in rows[:50] %}
-          - **{{ (row.show.title if row.show else row.item.title) }}** — {{ row.display_title or row.title }}{% if row.episode_code %} · {{ row.episode_code }}{% endif %}{% if row.played_at_local %} · {{ row.played_at_local[:10] }}{% endif %}
-          {% endfor %}
+        limit: 100
       - type: history-graph
         title: History sensor activity
         hours_to_show: 168

@@ -18,6 +18,7 @@ _SOURCE = vol.Optional("source", default="tmdb")
 _SEASON = vol.Required("season")
 _EPISODE = vol.Required("episode")
 _EXTERNAL_ID = vol.Optional("external_id")
+_EPISODE_UUID = vol.Required("episode_uuid")
 
 _SCHEMAS: dict[str, vol.Schema] = {
     "watch_episode": vol.Schema(
@@ -28,6 +29,14 @@ _SCHEMAS: dict[str, vol.Schema] = {
     ),
     "watch_movie": vol.Schema({_ENTRY_ID: str, _MEDIA_ID: str, _SOURCE: str, _EXTERNAL_ID: str}),
     "unwatch_movie": vol.Schema({_ENTRY_ID: str, _MEDIA_ID: str, _SOURCE: str, _EXTERNAL_ID: str}),
+    "set_podcast_progress": vol.Schema(
+        {
+            _ENTRY_ID: str,
+            _EPISODE_UUID: str,
+            vol.Required("position_seconds"): int,
+            vol.Optional("completed"): bool,
+        }
+    ),
     "set_progress": vol.Schema(
         {
             _ENTRY_ID: str,
@@ -104,6 +113,12 @@ async def _call(hass: HomeAssistant, call: ServiceCall, action: str) -> None:
                 int(call.data["episode"]),
                 str(call.data["source"]),
             )
+        elif action == "set_podcast_progress":
+            await coordinator.async_set_podcast_progress(
+                str(call.data["episode_uuid"]),
+                int(call.data["position_seconds"]),
+                call.data.get("completed"),
+            )
         elif action == "set_progress":
             if call.data["media_type"] == "episode" and (
                 call.data.get("season") is None or call.data.get("episode") is None
@@ -168,6 +183,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     async def unwatch_movie(call: ServiceCall) -> None:
         await _call(hass, call, "unwatch_movie")
 
+    async def set_podcast_progress(call: ServiceCall) -> None:
+        await _call(hass, call, "set_podcast_progress")
+
     async def set_progress(call: ServiceCall) -> None:
         await _call(hass, call, "set_progress")
 
@@ -182,6 +200,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         "unwatch_episode": unwatch_episode,
         "watch_movie": watch_movie,
         "unwatch_movie": unwatch_movie,
+        "set_podcast_progress": set_podcast_progress,
         "set_progress": set_progress,
         "scrobble": scrobble,
         "refresh": refresh,

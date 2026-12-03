@@ -98,3 +98,9 @@ def test_translation_files_match_the_source_strings():
             yield prefix
 
     assert set(keys(english)) == set(keys(danish))
+
+
+def test_bundled_card_matches_the_source_file():
+    source = ROOT / "floppy-upcoming-card.js"
+    bundled = ROOT / "custom_components" / "floppy" / "frontend" / "floppy-upcoming-card.js"
+    assert source.read_bytes() == bundled.read_bytes()

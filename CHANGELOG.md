@@ -2,6 +2,13 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org/).
 
+## 0.8.0
+
+- Add `floppy.set_podcast_progress` for tracked podcast episodes.
+- Add generic library and filterable history cards to the bundled frontend.
+- Add library, movie and history views to the example dashboard.
+- Document the short scan-interval warning.
+
 ## 0.7.0
 
 - Add `sensor.floppy_next_movie` and a movie view in the example dashboard.

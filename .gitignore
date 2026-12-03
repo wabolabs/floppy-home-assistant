@@ -17,3 +17,5 @@ e2e/ha/artifacts/
 htmlcov/
 coverage.xml
 .coverage
+e2e/ha/test-results/
+e2e/ha/playwright-report/

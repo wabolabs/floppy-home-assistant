@@ -1,0 +1,26 @@
+title: Floppy
+views:
+  - title: Upcoming
+    path: home
+    icon: mdi:television
+    cards:
+      - type: custom:floppy-upcoming-card
+        title: Upcoming TV
+        mode: all
+        period: all
+        layout: grouped
+        columns: 2
+        max_episodes: 12
+      - type: calendar
+        title: Floppy calendar
+        entities:
+          - calendar.floppy_calendar
+
+      - type: custom:floppy-library-card
+        entity: sensor.floppy_movie_library
+        title: Tracked movies
+        layout: grid
+      - type: custom:floppy-history-card
+        entity: sensor.floppy_recent_history
+        title: Recent plays
+        limit: 10

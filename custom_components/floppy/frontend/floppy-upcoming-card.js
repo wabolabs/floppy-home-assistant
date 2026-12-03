@@ -835,6 +835,239 @@ class FloppyUpcomingCard extends LitElement {
   }
 }
 
+
+const TYPE_LABELS = {
+  all: { en: "All", da: "Alle" },
+  tv: { en: "TV", da: "TV" },
+  movie: { en: "Movies", da: "Film" },
+  podcast: { en: "Podcasts", da: "Podcasts" },
+  book: { en: "Books", da: "Bøger" },
+  game: { en: "Games", da: "Spil" },
+  music: { en: "Music", da: "Musik" },
+  other: { en: "Other", da: "Andet" },
+};
+
+class FloppyLibraryCard extends LitElement {
+  static get properties() {
+    return { hass: { type: Object }, config: { type: Object } };
+  }
+
+  static getStubConfig() {
+    return { entity: "sensor.floppy_movie_library", title: "Movies", layout: "grid" };
+  }
+
+  setConfig(config) {
+    if (!config || config.type !== "custom:floppy-library-card") {
+      throw new Error("Invalid configuration for floppy-library-card");
+    }
+    this.config = config;
+  }
+
+  get _entity() {
+    return this.config.entity || "sensor.floppy_movie_library";
+  }
+
+  get _title() {
+    return this.config.title || "Library";
+  }
+
+  get _layout() {
+    return this.config.layout === "list" ? "list" : "grid";
+  }
+
+  get _showImages() {
+    return this.config.show_images !== false;
+  }
+
+  get _rows() {
+    const state = this.hass && this.hass.states ? this.hass.states[this._entity] : undefined;
+    const attrs = (state && state.attributes) || {};
+    return Array.isArray(attrs.results) ? attrs.results : [];
+  }
+
+  _img(url) {
+    if (!url) return "";
+    return String(url).replace(/\/w\d+\//, "/w342/");
+  }
+
+  _open(ev, url) {
+    if (!url) ev.preventDefault();
+  }
+
+  render() {
+    if (!this.config) return html``;
+    const rows = this._rows;
+    if (!rows.length) {
+      return html`<ha-card><div class="header"><div class="title">${this._title}</div>
+        <div class="empty">No items tracked yet.</div></div></ha-card>`;
+    }
+    const items = rows.map((row) => {
+      const title = row.title || "Unknown";
+      const progress = Number(row.progress);
+      return html`
+        <a class="item" href=${row.url || "#"} target="_blank" rel="noopener noreferrer"
+           @click=${(ev) => this._open(ev, row.url)}>
+          ${this._showImages && row.image ? html`<img class="poster" src=${this._img(row.image)} alt=${title} loading="lazy" />` : ""}
+          <div class="meta">
+            <div class="item-title">${title}</div>
+            <div class="item-sub">${row.status || ""}${Number.isFinite(progress) && progress > 0 ? ` · ${progress}%` : ""}</div>
+            ${Number.isFinite(progress) && progress > 0 ? html`<div class="bar"><span style="width:${Math.min(100, Math.max(0, progress))}%"></span></div>` : ""}
+          </div>
+        </a>
+      `;
+    });
+    return html`
+      <ha-card>
+        <div class="header">
+          <div class="title">${this._title}</div>
+          <div class="count">${rows.length} items</div>
+        </div>
+        <div class=${this._layout}>${items}</div>
+      </ha-card>
+    `;
+  }
+
+  static get styles() {
+    return css`
+      .header { padding: 16px 16px 8px; border-bottom: 1px solid var(--divider-color, rgba(0,0,0,.12)); }
+      .title { font-weight: 600; font-size: 1.2em; color: var(--primary-text-color); }
+      .count { margin-top: 2px; font-size: .85em; color: var(--secondary-text-color); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; padding: 12px 16px 16px; }
+      .list { display: flex; flex-direction: column; padding: 4px 16px 12px; }
+      .item { color: inherit; text-decoration: none; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+      .list .item { flex-direction: row; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--divider-color, rgba(0,0,0,.12)); }
+      .list .item:last-child { border-bottom: none; }
+      .poster { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; background: var(--secondary-background-color); }
+      .list .poster { width: 46px; height: 69px; flex-shrink: 0; }
+      .meta { min-width: 0; }
+      .item-title { font-weight: 500; color: var(--primary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .item-sub { font-size: .8em; color: var(--secondary-text-color); margin-top: 2px; }
+      .bar { height: 4px; margin-top: 5px; border-radius: 2px; background: var(--secondary-background-color); overflow: hidden; }
+      .bar span { display: block; height: 100%; background: var(--primary-color, #03a9f4); }
+      .empty { padding: 16px; color: var(--secondary-text-color); }
+    `;
+  }
+}
+
+customElements.define("floppy-library-card", FloppyLibraryCard);
+
+class FloppyHistoryCard extends LitElement {
+  static get properties() {
+    return { hass: { type: Object }, config: { type: Object }, _filter: { type: String } };
+  }
+
+  static getStubConfig() {
+    return { entity: "sensor.floppy_recent_history", title: "History", limit: 50 };
+  }
+
+  constructor() {
+    super();
+    this._filter = "all";
+  }
+
+  setConfig(config) {
+    if (!config || config.type !== "custom:floppy-history-card") {
+      throw new Error("Invalid configuration for floppy-history-card");
+    }
+    this.config = config;
+  }
+
+  get _entity() {
+    return this.config.entity || "sensor.floppy_recent_history";
+  }
+
+  get _title() {
+    return this.config.title || "History";
+  }
+
+  get _lang() {
+    const lang = (this.hass && this.hass.locale && this.hass.locale.language) || "en";
+    return lang.startsWith("da") ? "da" : "en";
+  }
+
+  get _rows() {
+    const state = this.hass && this.hass.states ? this.hass.states[this._entity] : undefined;
+    const attrs = (state && state.attributes) || {};
+    return Array.isArray(attrs.results) ? attrs.results : [];
+  }
+
+  _type(row) {
+    const type = row.item && row.item.media_type
+      ? row.item.media_type
+      : row.media_type || (row.episode_code ? "tv" : "other");
+    return type === "episode" || type === "season" ? "tv" : type;
+  }
+
+  _types() {
+    return [...new Set(this._rows.map((row) => this._type(row)))];
+  }
+
+  render() {
+    if (!this.config) return html``;
+    const lang = this._lang;
+    const rows = this._rows
+      .filter((row) => this._filter === "all" || this._type(row) === this._filter)
+      .slice(0, Number(this.config.limit) || 50);
+    const filters = ["all", ...this._types()];
+    return html`
+      <ha-card>
+        <div class="header">
+          <div class="title">${this._title}</div>
+          <div class="count">${rows.length} plays</div>
+        </div>
+        <div class="filters">
+          ${filters.map((type) => html`
+            <button class="filter ${this._filter === type ? "active" : ""}"
+                    @click=${() => { this._filter = type; }}>
+              ${(TYPE_LABELS[type] || TYPE_LABELS.other)[lang]}
+            </button>
+          `)}
+        </div>
+        ${rows.length ? html`
+          <div class="rows">
+            ${rows.map((row) => {
+              const show = (row.show && row.show.title) || (row.item && row.item.title) || row.title || "Unknown";
+              const detail = row.display_title || row.title || "";
+              const code = row.episode_code || "";
+              const date = (row.played_at_local || "").slice(0, 10);
+              return html`
+                <div class="row">
+                  <div class="row-main">
+                    <div class="row-title">${show}</div>
+                    <div class="row-sub">${detail}${code ? ` · ${code}` : ""}</div>
+                  </div>
+                  <div class="row-date">${date}</div>
+                </div>
+              `;
+            })}
+          </div>
+        ` : html`<div class="empty">No plays for this filter.</div>`}
+      </ha-card>
+    `;
+  }
+
+  static get styles() {
+    return css`
+      .header { padding: 16px 16px 8px; border-bottom: 1px solid var(--divider-color, rgba(0,0,0,.12)); }
+      .title { font-weight: 600; font-size: 1.2em; color: var(--primary-text-color); }
+      .count { margin-top: 2px; font-size: .85em; color: var(--secondary-text-color); }
+      .filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--divider-color, rgba(0,0,0,.12)); }
+      .filter { background: var(--secondary-background-color); border: 1px solid var(--divider-color, rgba(0,0,0,.12)); border-radius: 16px; padding: 6px 12px; font-size: .85em; cursor: pointer; color: var(--primary-text-color); }
+      .filter.active { background: var(--primary-color, #03a9f4); color: white; border-color: var(--primary-color, #03a9f4); }
+      .rows { padding: 4px 16px 12px; }
+      .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--divider-color, rgba(0,0,0,.12)); }
+      .row:last-child { border-bottom: none; }
+      .row-main { min-width: 0; }
+      .row-title { font-weight: 500; color: var(--primary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .row-sub { font-size: .82em; color: var(--secondary-text-color); margin-top: 2px; }
+      .row-date { flex-shrink: 0; font-size: .8em; color: var(--secondary-text-color); }
+      .empty { padding: 16px; color: var(--secondary-text-color); }
+    `;
+  }
+}
+
+customElements.define("floppy-history-card", FloppyHistoryCard);
+
 customElements.define("floppy-upcoming-card", FloppyUpcomingCard);
 
 const CONFIG_SCHEMA = [

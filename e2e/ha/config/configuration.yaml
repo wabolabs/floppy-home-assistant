@@ -1,0 +1,17 @@
+default_config:
+
+homeassistant:
+  name: Floppy E2E
+  latitude: 40.7128
+  longitude: -74.006
+  elevation: 10
+  unit_system: metric
+  currency: USD
+  country: US
+  time_zone: UTC
+
+lovelace:
+  mode: yaml
+  resources:
+    - url: /floppy/static/floppy-upcoming-card.js
+      type: module

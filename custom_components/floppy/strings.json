@@ -33,7 +33,7 @@
     "step": {
       "init": {
         "title": "Floppy options",
-        "description": "Update the server URL, API key, and how often new episodes are fetched.",
+        "description": "Update the server URL, API key and refresh interval. Intervals below 15 minutes increase load on Floppy.",
         "data": {
           "url": "Server URL",
           "scan_interval": "Update interval",

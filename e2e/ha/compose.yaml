@@ -1,0 +1,51 @@
+name: floppy-ha-e2e
+
+services:
+  mock:
+    build:
+      context: ../..
+      dockerfile: e2e/ha/mock.Dockerfile
+    environment:
+      PUBLIC_URL: ${MOCK_PUBLIC_URL:-http://mock:8787}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  ha:
+    build:
+      context: ../..
+      dockerfile: e2e/ha/ha.Dockerfile
+    depends_on:
+      mock:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8123/api/onboarding', timeout=2).read()",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
+  e2e:
+    build:
+      context: ../..
+      dockerfile: e2e/ha/tests.Dockerfile
+    depends_on:
+      ha:
+        condition: service_healthy
+    environment:
+      HA_URL: http://ha:8123
+      MOCK_URL: http://mock:8787
+      FLOPPY_API_KEY: e2e-api-key
+      HA_USERNAME: e2e
+      HA_PASSWORD: floppy-e2e-password
+      HA_TOKEN_FILE: /work/.ha-token
+      HA_STORAGE_STATE: /work/.ha-storage.json
+    command: ["sh", "-c", "node onboard.mjs && npx playwright test"]

@@ -12,7 +12,7 @@ I would tackle the remaining gaps.
 | Movies | Calendar/history entries, movie progress, scrobble, movie watch/unwatch, movie library and next-movie sensors, example movie view |
 | Playback | Continue watching, now playing media player, resume positions |
 | History | Paginated Floppy plays (200 per page, up to 10 pages), exposed to the history sensor and dashboard |
-| Services | Episode and movie watch/unwatch, set progress, scrobble, refresh |
+| Services | Episode and movie watch/unwatch, video and podcast progress, scrobble, refresh |
 | Config | Config flow, reauthentication, URL/API-key rotation in options, multi-entry services |
 | Reliability | Last-good cache, auth-failure propagation, executor file I/O, recorder-safe attributes |
 | Tests | 111 tests, 100% statement coverage, security scans and bundled-card browser tests |
@@ -22,16 +22,15 @@ I would tackle the remaining gaps.
 1. **Movie-specific card.** The next-movie sensor and example movie view exist,
    but the bundled card is still TV-shaped. A movie layout in the card would
    make the movie path as usable as TV.
-2. **Books, games, music and podcasts.** Library sensors and calendar/history
-   entries exist, but there are no progress services or card layouts for these
-   types. This needs a generic media-type write layer rather than more
-   episode-shaped code.
+2. **Books, games and music.** Library sensors and card layouts exist, but
+   Floppy exposes no progress/watch endpoint for these types, so there is
+   nothing safe to write yet. Podcast progress is supported via
+   `set_podcast_progress`.
 3. **History UI for large libraries.** Pagination is in place, but the
    dashboard renders only the latest 50 entries. Add a filterable history view
    or a custom card before a very large account becomes hard to browse.
-4. **Options flow validation for every field.** URL and API key are validated;
-   the scan interval is schema-constrained but not tested against Floppy's
-   refresh cost. Add a warning for very short intervals.
+4. **Scan-interval warning.** The options form now documents that intervals
+   below 15 minutes increase Floppy load. There is no hard block.
 5. **Playback control.** The media player is read-only. Floppy exposes progress
    writes, not remote play/pause, so this is intentionally read-only until the
    API supports transport control.
@@ -39,8 +38,8 @@ I would tackle the remaining gaps.
    card JS but does not add it as a Lovelace resource. Home Assistant custom
    integrations cannot safely mutate the dashboard storage; the installer must
    add the resource, as documented.
-7. **Translations.** English and Danish exist. A public release should add at
-   least the config-flow strings for the languages the household actually uses.
+7. **Translations.** English and Danish cover the household. Community
+   translations can be added without code changes.
 8. **Push updates.** The integration polls Floppy. Webhooks would reduce
     latency for now-playing and calendar changes, but need a stable Floppy
     webhook contract and an authenticated callback.

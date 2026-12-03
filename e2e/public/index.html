@@ -22,6 +22,8 @@
   <div id="wrap">
     <div class="label">Floppy for Home Assistant · browser fixture</div>
     <floppy-upcoming-card id="card"></floppy-upcoming-card>
+    <floppy-library-card id="movies"></floppy-library-card>
+    <floppy-history-card id="history"></floppy-history-card>
   </div>
   <script type="module">
     import "./card.js";
@@ -37,6 +39,25 @@
       {media_id:'81723',title:'The Gilded Age',season:4,episode:6,date:day(4),datetime:at(4,'21:00'),image:poster('#4a2f55','THE GILDED AGE'),synopsis:'Old money and new ambitions collide.',url:'https://floppy.example/details/tmdb/tv/81723'}
     ];
     const state = (results, source = 'live') => ({state: String(results.length), attributes: {results, source, updated: new Date().toISOString(), connection_status: 'online'}});
+    const movies = [
+      {media_id:'603',title:'The Matrix',status:'in_progress',progress:35,image:poster('#1e3f78','THE MATRIX'),url:'https://floppy.example/details/tmdb/movie/603'},
+      {media_id:'693134',title:'Dune: Part Two',status:'planning',progress:0,image:poster('#6b4b2a','DUNE'),url:'https://floppy.example/details/tmdb/movie/693134'}
+    ];
+    const history = [
+      {show:{title:'Chicago Med'},item:{media_type:'episode',title:'Third Rails'},title:'Third Rails',display_title:'Third Rails',episode_code:'S12E02',played_at_local:'2026-12-02T20:00:00-05:00'},
+      {show:{title:'The Matrix'},item:{media_type:'movie',title:'The Matrix'},title:'The Matrix',display_title:'The Matrix',played_at_local:'2026-12-01T21:00:00-05:00'},
+      {show:{title:'The Daily'},item:{media_type:'podcast',title:'Friday episode'},title:'Friday episode',display_title:'Friday episode',played_at_local:'2026-11-30T07:00:00-05:00'}
+    ];
+    const libraryState = (results) => ({state: String(results.length), attributes: {results, count: results.length}});
+    const historyState = (results) => ({state: String(results.length), attributes: {results}});
+    const movieCard = document.getElementById('movies');
+    movieCard.setConfig({type:'custom:floppy-library-card',entity:'sensor.floppy_movie_library',title:'Tracked movies',layout:'grid'});
+    movieCard.hass = {locale:{language:'en'},states:{'sensor.floppy_movie_library': libraryState(movies)}};
+    movieCard.requestUpdate();
+    const historyCard = document.getElementById('history');
+    historyCard.setConfig({type:'custom:floppy-history-card',entity:'sensor.floppy_recent_history',title:'Recent plays',limit:10});
+    historyCard.hass = {locale:{language:'en'},states:{'sensor.floppy_recent_history': historyState(history)}};
+    historyCard.requestUpdate();
     const card = document.getElementById('card');
     card.setConfig({type:'custom:floppy-upcoming-card',mode:'all',period:'all',layout:'grouped',columns:3,title:'Upcoming TV',show_filter:true,show_period:true,show_layout:true,show_images:true,show_dates:true,show_date_header:true,max_episodes:12});
     card.hass = {locale:{language:'en'},states:{

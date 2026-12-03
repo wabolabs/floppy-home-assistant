@@ -37,3 +37,32 @@ jobs:
       - name: Card browser tests
         working-directory: e2e
         run: npx playwright test
+
+  ha-e2e:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install Docker CLI and Compose
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends docker.io curl ca-certificates
+          mkdir -p /usr/local/lib/docker/cli-plugins
+          curl -fsSL https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-x86_64 \
+            -o /usr/local/lib/docker/cli-plugins/docker-compose
+          chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+          docker --version
+          docker compose version
+      - name: Run real Home Assistant browser tests
+        run: |
+          docker compose -p floppy-ha-e2e -f e2e/ha/compose.yaml up \
+            --build --abort-on-container-exit --exit-code-from e2e
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose -p floppy-ha-e2e -f e2e/ha/compose.yaml logs --no-color
+      - name: Clean up
+        if: always()
+        run: docker compose -p floppy-ha-e2e -f e2e/ha/compose.yaml down -v --remove-orphans

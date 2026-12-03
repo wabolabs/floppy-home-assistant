@@ -28,6 +28,7 @@ async def test_services_register(hass):
         "watch_movie",
         "unwatch_movie",
         "set_progress",
+        "set_podcast_progress",
         "scrobble",
         "refresh",
     ):
@@ -329,3 +330,26 @@ async def test_watch_movie_rejects_unsafe_id(hass, mock_floppy, config_entry):
             {"media_id": "../../etc/passwd"},
             blocking=True,
         )
+
+
+async def test_set_podcast_progress_payload(hass, mock_floppy, config_entry):
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    mock_floppy.put(f"{BASE_URL}/api/v1/playback/progress/", status=200)
+    await hass.services.async_call(
+        DOMAIN,
+        "set_podcast_progress",
+        {
+            "episode_uuid": "podcast-episode-1",
+            "position_seconds": 1200,
+            "completed": False,
+        },
+        blocking=True,
+    )
+    body = _requests(mock_floppy, "PUT", "/api/v1/playback/progress/")[-1][2]
+    assert body == {
+        "media_type": "podcast",
+        "ids": {"episode_uuid": "podcast-episode-1"},
+        "position_seconds": 1200,
+        "completed": False,
+    }

@@ -33,7 +33,7 @@
     "step": {
       "init": {
         "title": "Floppy-indstillinger",
-        "description": "Opdater server-URL, API-nøgle og hvor tit nye episoder hentes.",
+        "description": "Opdater server-URL, API-nøgle og opdateringsinterval. Intervaller under 15 minutter øger belastningen på Floppy.",
         "data": {
           "url": "Server URL",
           "scan_interval": "Opdateringsinterval",

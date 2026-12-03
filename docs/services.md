@@ -97,3 +97,17 @@ data:
 ```
 
 Without `external_id`, the most recent play for the movie is removed.
+
+## Save podcast progress
+
+```yaml
+service: floppy.set_podcast_progress
+data:
+  episode_uuid: "the-tracked-episode-uuid"
+  position_seconds: 1200
+  completed: false
+```
+
+Floppy tracks podcast episodes by UUID; the episode must already exist in the
+library. This service writes the saved resume position and optionally marks the
+episode completed.

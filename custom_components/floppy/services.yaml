@@ -243,3 +243,29 @@ unwatch_movie:
       description: Remove the play with this idempotency key instead of the latest play.
       selector:
         text:
+
+set_podcast_progress:
+  name: Set podcast progress
+  description: Save a resume position for a tracked podcast episode.
+  fields:
+    entry_id:
+      name: Config entry
+      selector:
+        text:
+    episode_uuid:
+      name: Episode UUID
+      description: The tracked podcast episode UUID from Floppy.
+      required: true
+      selector:
+        text:
+    position_seconds:
+      name: Position (seconds)
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 1000000
+    completed:
+      name: Completed
+      selector:
+        boolean:

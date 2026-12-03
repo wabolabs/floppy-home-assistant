@@ -163,6 +163,22 @@ class FloppyUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             params=params,
         )
 
+    async def async_set_podcast_progress(
+        self,
+        episode_uuid: str,
+        position_seconds: int,
+        completed: bool | None = None,
+    ) -> None:
+        """Save a podcast episode resume position."""
+        body: dict[str, Any] = {
+            "media_type": "podcast",
+            "ids": {"episode_uuid": episode_uuid},
+            "position_seconds": int(position_seconds),
+        }
+        if completed is not None:
+            body["completed"] = bool(completed)
+        await self._request("PUT", "/api/v1/playback/progress/", body=body)
+
     async def async_set_progress(
         self,
         media_type: str,

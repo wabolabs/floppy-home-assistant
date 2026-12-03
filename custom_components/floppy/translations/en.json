@@ -7,7 +7,11 @@
         "data": {
           "url": "Server URL",
           "api_key": "API key",
-          "scan_interval": "Update interval"
+          "scan_interval": "Update interval",
+          "confirm_fast_refresh": "I understand the extra load"
+        },
+        "data_description": {
+          "confirm_fast_refresh": "Refresh intervals below 15 minutes increase load on Floppy. Tick to confirm."
         }
       },
       "reauth_confirm": {
@@ -21,7 +25,8 @@
     "error": {
       "cannot_connect": "Failed to connect to the Floppy server. Check the URL and that the server is running.",
       "invalid_auth": "The API key was rejected. Check the key in Floppy.",
-      "invalid_url": "Enter an http:// or https:// URL without credentials, a query string or a fragment."
+      "invalid_url": "Enter an http:// or https:// URL without credentials, a query string or a fragment.",
+      "fast_refresh": "Refreshes faster than 15 minutes increase load on Floppy. Confirm the interval to continue."
     },
     "abort": {
       "already_configured": "Floppy is already configured.",
@@ -37,9 +42,16 @@
         "data": {
           "url": "Server URL",
           "scan_interval": "Update interval",
-          "api_key": "API key"
+          "api_key": "API key",
+          "confirm_fast_refresh": "I understand the extra load"
+        },
+        "data_description": {
+          "confirm_fast_refresh": "Refresh intervals below 15 minutes increase load on Floppy. Tick to confirm."
         }
       }
+    },
+    "error": {
+      "fast_refresh": "Refreshes faster than 15 minutes increase load on Floppy. Confirm the interval to continue."
     }
   }
 }

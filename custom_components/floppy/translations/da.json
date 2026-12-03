@@ -7,7 +7,11 @@
         "data": {
           "url": "Server URL",
           "api_key": "API-nøgle",
-          "scan_interval": "Opdateringsinterval"
+          "scan_interval": "Opdateringsinterval",
+          "confirm_fast_refresh": "Jeg forstår den ekstra belastning"
+        },
+        "data_description": {
+          "confirm_fast_refresh": "Opdateringsintervaller under 15 minutter øger belastningen på Floppy. Sæt kryds for at bekræfte."
         }
       },
       "reauth_confirm": {
@@ -21,7 +25,8 @@
     "error": {
       "cannot_connect": "Kunne ikke forbinde til Floppy-serveren. Tjek URL'en, og at serveren kører.",
       "invalid_auth": "API-nøglen blev afvist. Tjek nøglen i Floppy.",
-      "invalid_url": "Indtast en http:// eller https:// URL uden legitimationsoplysninger, query-streng eller fragment."
+      "invalid_url": "Indtast en http:// eller https:// URL uden legitimationsoplysninger, query-streng eller fragment.",
+      "fast_refresh": "Opdateringer hurtigere end 15 minutter øger belastningen på Floppy. Bekræft intervallet for at fortsætte."
     },
     "abort": {
       "already_configured": "Floppy er allerede konfigureret.",
@@ -37,9 +42,16 @@
         "data": {
           "url": "Server URL",
           "scan_interval": "Opdateringsinterval",
-          "api_key": "API-nøgle"
+          "api_key": "API-nøgle",
+          "confirm_fast_refresh": "Jeg forstår den ekstra belastning"
+        },
+        "data_description": {
+          "confirm_fast_refresh": "Opdateringsintervaller under 15 minutter øger belastningen på Floppy. Sæt kryds for at bekræfte."
         }
       }
+    },
+    "error": {
+      "fast_refresh": "Opdateringer hurtigere end 15 minutter øger belastningen på Floppy. Bekræft intervallet for at fortsætte."
     }
   }
 }

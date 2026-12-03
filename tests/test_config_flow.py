@@ -10,6 +10,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.floppy.const import (
     CONF_API_KEY,
+    CONF_CONFIRM_FAST,
     CONF_SCAN_INTERVAL,
     CONF_URL,
     DOMAIN,
@@ -162,6 +163,53 @@ async def test_options_flow_updates_url_and_interval(hass, aioclient_mock):
     assert entry.data[CONF_URL] == "https://new-floppy.test"
     assert entry.unique_id == "https://new-floppy.test"
     assert entry.options[CONF_SCAN_INTERVAL] == 60
+
+
+async def test_user_flow_requires_confirmation_for_fast_refresh(hass, aioclient_mock):
+    aioclient_mock.get(CALENDAR_URL, json={"results": []})
+    result = await _start_user_flow(hass)
+    result = await _submit(hass, result["flow_id"], interval=5)
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "fast_refresh"}
+    assert not hass.config_entries.async_entries(DOMAIN)
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_URL: BASE_URL,
+            CONF_API_KEY: API_KEY,
+            CONF_SCAN_INTERVAL: 5,
+            CONF_CONFIRM_FAST: True,
+        },
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_SCAN_INTERVAL] == 5
+    assert CONF_CONFIRM_FAST not in result["data"]
+
+
+async def test_options_flow_requires_confirmation_for_fast_refresh(hass, aioclient_mock):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_URL: BASE_URL, CONF_API_KEY: API_KEY},
+        unique_id=BASE_URL.lower(),
+    )
+    entry.add_to_hass(hass)
+    aioclient_mock.get(CALENDAR_URL, json={"results": []})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_URL: BASE_URL, CONF_SCAN_INTERVAL: 5},
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "fast_refresh"}
+    assert entry.options.get(CONF_SCAN_INTERVAL) is None
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_URL: BASE_URL, CONF_SCAN_INTERVAL: 5, CONF_CONFIRM_FAST: True},
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.options[CONF_SCAN_INTERVAL] == 5
 
 
 async def test_options_flow_rejects_invalid_url(hass):

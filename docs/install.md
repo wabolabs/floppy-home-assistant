@@ -29,6 +29,9 @@ integration repository.
 The URL is used from the Home Assistant backend. Use an address reachable from
 the Home Assistant host, not necessarily the public URL.
 
+Intervals below 15 minutes increase load on Floppy, so the form requires an
+explicit confirmation before saving one.
+
 ## Token scopes
 
 Read-only:

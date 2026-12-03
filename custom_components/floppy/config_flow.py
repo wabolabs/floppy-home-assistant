@@ -16,10 +16,12 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .const import (
     API_CALENDAR,
     CONF_API_KEY,
+    CONF_CONFIRM_FAST,
     CONF_SCAN_INTERVAL,
     CONF_URL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    FAST_REFRESH_MINUTES,
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
 )
@@ -83,12 +85,22 @@ class FloppyFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 except Exception:  # noqa: BLE001
                     errors["base"] = "cannot_connect"
                 else:
-                    await self.async_set_unique_id(user_input[CONF_URL].lower())
-                    self._abort_if_unique_id_configured()
-                    return self.async_create_entry(
-                        title=f"Floppy ({user_input[CONF_URL]})",
-                        data=user_input,
-                    )
+                    if int(
+                        user_input[CONF_SCAN_INTERVAL]
+                    ) < FAST_REFRESH_MINUTES and not user_input.get(CONF_CONFIRM_FAST):
+                        errors["base"] = "fast_refresh"
+                    else:
+                        await self.async_set_unique_id(user_input[CONF_URL].lower())
+                        self._abort_if_unique_id_configured()
+                        entry_data = {
+                            key: value
+                            for key, value in user_input.items()
+                            if key != CONF_CONFIRM_FAST
+                        }
+                        return self.async_create_entry(
+                            title=f"Floppy ({user_input[CONF_URL]})",
+                            data=entry_data,
+                        )
 
         return self.async_show_form(
             step_id="user",
@@ -108,6 +120,7 @@ class FloppyFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Optional(
                         CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL
                     ): selector.NumberSelector(_TIME_BASE),
+                    vol.Optional(CONF_CONFIRM_FAST, default=False): selector.BooleanSelector(),
                 }
             ),
             errors=errors,
@@ -197,19 +210,28 @@ class FloppyOptionsFlowHandler(config_entries.OptionsFlow):
                 except Exception:  # noqa: BLE001
                     errors["base"] = "cannot_connect"
                 else:
-                    new_data = {
-                        **self._entry.data,
-                        CONF_URL: normalized,
-                        CONF_API_KEY: api_key,
-                    }
-                    self.hass.config_entries.async_update_entry(
-                        self._entry,
-                        data=new_data,
-                        unique_id=normalized.lower(),
-                    )
-                    return self.async_create_entry(
-                        title="", data={CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL]}
-                    )
+                    if int(
+                        user_input[CONF_SCAN_INTERVAL]
+                    ) < FAST_REFRESH_MINUTES and not user_input.get(CONF_CONFIRM_FAST):
+                        errors["base"] = "fast_refresh"
+                    else:
+                        new_data = {
+                            **self._entry.data,
+                            CONF_URL: normalized,
+                            CONF_API_KEY: api_key,
+                        }
+                        self.hass.config_entries.async_update_entry(
+                            self._entry,
+                            data=new_data,
+                            unique_id=normalized.lower(),
+                        )
+                        return self.async_create_entry(
+                            title="",
+                            data={
+                                CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL],
+                                CONF_CONFIRM_FAST: user_input.get(CONF_CONFIRM_FAST, False),
+                            },
+                        )
 
         return self.async_show_form(
             step_id="init",
@@ -234,6 +256,10 @@ class FloppyOptionsFlowHandler(config_entries.OptionsFlow):
                             self._entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
                         ),
                     ): selector.NumberSelector(_TIME_BASE),
+                    vol.Optional(
+                        CONF_CONFIRM_FAST,
+                        default=self._entry.options.get(CONF_CONFIRM_FAST, False),
+                    ): selector.BooleanSelector(),
                 }
             ),
             errors=errors,

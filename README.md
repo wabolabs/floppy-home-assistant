@@ -45,9 +45,12 @@ integration suitable for general use.
 4. Go to **Settings → Devices & services → Add integration → Floppy**.
 5. Enter your Floppy URL and API key.
 
+The catalog listing is pending. Until it is approved, add
+`https://github.com/wabolabs/floppy-home-assistant` through
+**Settings → Marketplace → Add from link** and install it from there.
+
 The Marketplace is the built-in successor to HACS. On Home Assistant 2026.10
-and older, add `https://github.com/wabolabs/floppy-home-assistant` as a custom
-repository in HACS instead.
+and older, add the same URL as a custom repository in HACS instead.
 <!-- ha-marketplace:exclude-end -->
 
 The API key is under **Settings → Access & Tokens** in Floppy. A read-only

@@ -36,6 +36,27 @@ views:
         entities:
           - calendar.floppy_calendar
 
+  - title: Movies
+    path: movies
+    icon: mdi:movie-open
+    cards:
+      - type: entities
+        title: Movies
+        entities:
+          - entity: sensor.floppy_next_movie
+          - entity: sensor.floppy_movie_library
+      - type: markdown
+        title: Tracked movies
+        content: |
+          {% set rows = state_attr('sensor.floppy_movie_library', 'results') or [] %}
+          {% if rows %}
+          {% for row in rows %}
+          - **{{ row.title }}** — {{ row.status }}{% if row.progress %} · {{ row.progress }}%{% endif %}
+          {% endfor %}
+          {% else %}
+          No movies tracked yet.
+          {% endif %}
+
   - title: Sensors
     path: sensors
     icon: mdi:gauge

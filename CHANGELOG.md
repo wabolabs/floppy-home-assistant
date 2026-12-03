@@ -2,6 +2,10 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org/).
 
+## 0.7.0
+
+- Add `sensor.floppy_next_movie` and a movie view in the example dashboard.
+
 ## 0.6.0
 
 - Add library sensors for TV, movies, books, games, music, podcasts, comics,

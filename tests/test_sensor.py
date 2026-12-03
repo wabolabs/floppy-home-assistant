@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from custom_components.floppy.sensor import FloppyNextEpisodeSensor
+from custom_components.floppy.sensor import FloppyNextEpisodeSensor, FloppyNextMovieSensor
 
 
 class _Coordinator:
@@ -42,3 +42,8 @@ def test_next_sensor_handles_a_movie_without_season_numbers():
     )
     sensor = FloppyNextEpisodeSensor(coordinator)
     assert sensor.native_value == "A Movie"
+
+
+def test_next_movie_without_movies():
+    assert FloppyNextMovieSensor(_Coordinator({"collections": {"movie": []}})).native_value is None
+    assert FloppyNextMovieSensor(_Coordinator({})).extra_state_attributes == {}

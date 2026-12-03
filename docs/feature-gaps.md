@@ -9,18 +9,18 @@ I would tackle the remaining gaps.
 |---|---|
 | Calendar | Native HA calendar for every Floppy event type with a date, including past and future months |
 | TV | Upcoming sensors by status, next episode, calendar events, episode watch/unwatch |
-| Movies | Calendar/history entries, movie progress, scrobble, movie watch/unwatch, movie library sensor |
+| Movies | Calendar/history entries, movie progress, scrobble, movie watch/unwatch, movie library and next-movie sensors, example movie view |
 | Playback | Continue watching, now playing media player, resume positions |
 | History | Paginated Floppy plays (200 per page, up to 10 pages), exposed to the history sensor and dashboard |
 | Services | Episode and movie watch/unwatch, set progress, scrobble, refresh |
 | Config | Config flow, reauthentication, URL/API-key rotation in options, multi-entry services |
 | Reliability | Last-good cache, auth-failure propagation, executor file I/O, recorder-safe attributes |
-| Tests | 110 tests, 100% statement coverage, security scans and bundled-card browser tests |
+| Tests | 111 tests, 100% statement coverage, security scans and bundled-card browser tests |
 
 ## Gaps, in priority order
 
-1. **Movie card and next-movie sensor.** The movie library sensor exists, but
-   there is no movie-specific card or next-movie projection. A movie view would
+1. **Movie-specific card.** The next-movie sensor and example movie view exist,
+   but the bundled card is still TV-shaped. A movie layout in the card would
    make the movie path as usable as TV.
 2. **Books, games, music and podcasts.** Library sensors and calendar/history
    entries exist, but there are no progress services or card layouts for these

@@ -30,6 +30,7 @@ async def async_setup_entry(
         [FloppyUpcomingSensor(coordinator, mode) for mode in MODES]
         + [
             FloppyNextEpisodeSensor(coordinator),
+            FloppyNextMovieSensor(coordinator),
             *[
                 FloppyLibrarySensor(coordinator, media_type, name, icon)
                 for media_type, (name, icon) in LIBRARY_TYPES.items()
@@ -107,6 +108,71 @@ class FloppyUpcomingSensor(CoordinatorEntity[FloppyUpdateCoordinator], SensorEnt
             "source": data.get("source", "live"),
             "base_url": data.get("base_url", ""),
             "connection_status": data.get("source", "live"),
+        }
+
+
+class FloppyNextMovieSensor(CoordinatorEntity[FloppyUpdateCoordinator], SensorEntity):
+    """The movie Floppy is most likely to resume next."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Next movie"
+    _attr_icon = "mdi:movie-play-outline"
+
+    def __init__(self, coordinator: FloppyUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_next_movie"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.url)},
+            name="Floppy",
+            manufacturer="Floppy",
+            model="Media tracker",
+            configuration_url=self.coordinator.url,
+        )
+
+    def _movie(self) -> dict[str, Any] | None:
+        collections = (self.coordinator.data or {}).get("collections") or {}
+        movies = collections.get("movie") or []
+        candidates = [
+            row
+            for row in movies
+            if row.get("status") == 1 and 0 < int(row.get("progress") or 0) < 100
+        ]
+        if not candidates:
+            candidates = [row for row in movies if row.get("status") == 0]
+        if not candidates:
+            candidates = [row for row in movies if row.get("status") == 1]
+        if not candidates:
+            return None
+        return max(
+            candidates,
+            key=lambda row: (
+                row.get("progressed_at") or row.get("updated_at") or row.get("created_at") or ""
+            ),
+        )
+
+    @property
+    def native_value(self) -> str | None:
+        movie = self._movie()
+        return ((movie or {}).get("item") or {}).get("title") or None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        movie = self._movie()
+        if not movie:
+            return {}
+        item = movie.get("item") or {}
+        url = item.get("url") or ""
+        return {
+            "media_type": "movie",
+            "media_id": str(item.get("media_id") or ""),
+            "title": item.get("title") or "",
+            "status": STATUS_LABELS.get(movie.get("status"), str(movie.get("status"))),
+            "progress": movie.get("progress"),
+            "image": item.get("image") or "",
+            "url": f"{self.coordinator.url}{url}" if url.startswith("/") else url,
         }
 
 

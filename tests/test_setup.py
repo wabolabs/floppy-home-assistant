@@ -26,6 +26,7 @@ async def test_setup_creates_entities_and_states(hass, mock_floppy, config_entry
     assert hass.states.get("sensor.floppy_recent_history") is not None
     assert hass.states.get("sensor.floppy_tv_library") is not None
     assert hass.states.get("sensor.floppy_movie_library") is not None
+    assert hass.states.get("sensor.floppy_next_movie") is not None
     assert hass.states.get("sensor.floppy_book_library") is not None
     assert hass.states.get("media_player.floppy_now_playing") is not None
 
@@ -59,6 +60,11 @@ async def test_setup_creates_entities_and_states(hass, mock_floppy, config_entry
     movie_library = hass.states.get("sensor.floppy_movie_library")
     assert movie_library.state == "1"
     assert movie_library.attributes["results"][0]["title"] == "The Matrix"
+
+    next_movie = hass.states.get("sensor.floppy_next_movie")
+    assert next_movie.state == "The Matrix"
+    assert next_movie.attributes["media_id"] == "603"
+    assert next_movie.attributes["media_type"] == "movie"
 
     now_playing = hass.states.get("media_player.floppy_now_playing")
     assert now_playing.state == STATE_PLAYING

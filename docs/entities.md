@@ -53,6 +53,12 @@ Their state is the tracked count. The `by_status` attribute counts planning,
 in-progress, paused, completed and dropped items; `results` contains compact
 title, status, progress, image and Floppy URL entries.
 
+## Next movie
+
+`sensor.floppy_next_movie` picks the most recently progressed in-progress
+movie, falling back to a planning movie and then any in-progress movie. It
+exposes media ID, title, status, progress, image and Floppy URL.
+
 ## Next episode
 
 `sensor.floppy_next_episode` shows the next episode as its state and exposes

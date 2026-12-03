@@ -5,6 +5,7 @@ All notable changes follow [Semantic Versioning](https://semver.org/).
 ## 0.7.0
 
 - Add `sensor.floppy_next_movie` and a movie view in the example dashboard.
+- Add light/dark logo and @2x brand assets.
 
 ## 0.6.0
 

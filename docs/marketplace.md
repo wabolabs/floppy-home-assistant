@@ -24,7 +24,7 @@ the same `hacs.json`, integration layout and HACS action as the old catalog.
 | Public repository | Pending — currently private |
 | `hacs.json` | Complete |
 | Manifest + categories | Complete |
-| Brand icon | Complete |
+| Brand images | Complete (icon, logo, dark logo, @2x) |
 | Description/topics/issues | Complete |
 | Full release | `v0.5.0` pending |
 | HACS action | Configured; skipped automatically while private |
